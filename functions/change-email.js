@@ -98,7 +98,7 @@ exports.adminChangeUserEmail = onCall(async (request) => {
     throw new HttpsError("failed-precondition", "That isn't a provider account.")
   }
   if (String(targetSnap.data().email || "").endsWith(".internal")) {
-    throw new HttpsError("failed-precondition", "That technician signs in by phone and has no email.")
+    throw new HttpsError("failed-precondition", "That crew member signs in by phone and has no email.")
   }
 
   await applyEmailChange(targetUid, email)

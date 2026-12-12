@@ -238,7 +238,7 @@ export function JobReportPage() {
                     <span className="text-sm font-medium">
                       {job.report.equipmentStatus === "running"
                         ? t("Mower, tools & equipment")
-                        : (job.report.attentionNotes ? pickText(job.report.attentionNotes, job.attentionNotesI18n, lang).shown : t("See technician for details"))}
+                        : (job.report.attentionNotes ? pickText(job.report.attentionNotes, job.attentionNotesI18n, lang).shown : t("See your crew for details"))}
                     </span>
                   </div>
                   <span

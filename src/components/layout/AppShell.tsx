@@ -1,3 +1,4 @@
+import { BillingGate } from "@/components/BillingGate"
 import { useT, tr } from "@/lib/i18n"
 import { VerdeMark } from "@/components/VerdeMark"
 import * as React from "react"
@@ -187,7 +188,9 @@ export function AppShell() {
           <VerifyEmailBanner />
           <main className="flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-6xl px-10 py-10">
-              <Outlet />
+              <BillingGate>
+                <Outlet />
+              </BillingGate>
             </div>
           </main>
         </div>
@@ -201,7 +204,9 @@ export function AppShell() {
       <VerifyEmailBanner />
       <AddToHomeScreenBanner />
       <main className="flex-1 overflow-y-auto overscroll-contain">
-        <Outlet />
+        <BillingGate>
+          <Outlet />
+        </BillingGate>
       </main>
       <nav
         className={cn(

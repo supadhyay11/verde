@@ -78,17 +78,25 @@ exports.recordReferral = recordReferral
 // directly into their own bank account. See functions/stripe-connect.js
 // for the full setup steps (Stripe account, secrets, webhook).
 
-// // Verde's own subscription billing - businesses paying Verde to use
-// // the app ($19.99/month flat, first 3 months free), separate from
-// // Stripe Connect above. See functions/stripe-billing.js.
-// const {
-//   createSubscriptionCheckout,
-//   createBillingPortalLink,
-//   stripeBillingWebhook,
-// } = require("./stripe-billing")
-// exports.createSubscriptionCheckout = createSubscriptionCheckout
-// exports.createBillingPortalLink = createBillingPortalLink
-// exports.stripeBillingWebhook = stripeBillingWebhook
+// Verde's own subscription billing - businesses paying Verde (Pro $39.99/month
+// up to 3 crew, Premium $69.99/month up to 10 crew), paid on the web through
+// Stripe Checkout. See functions/stripe-billing.js for the setup steps.
+const {
+  getBillingOptions,
+  createSubscriptionCheckout,
+  createBillingPortalLink,
+  changeSubscriptionPlan,
+  stripeBillingWebhook,
+  adminEnsureStripePrices,
+  adminSetBillingConfig,
+} = require("./stripe-billing")
+exports.getBillingOptions = getBillingOptions
+exports.createSubscriptionCheckout = createSubscriptionCheckout
+exports.createBillingPortalLink = createBillingPortalLink
+exports.changeSubscriptionPlan = changeSubscriptionPlan
+exports.stripeBillingWebhook = stripeBillingWebhook
+exports.adminEnsureStripePrices = adminEnsureStripePrices
+exports.adminSetBillingConfig = adminSetBillingConfig
 
 // One-time "Connect to QuickBooks" customer import - a business admin
 // connects once, Verde pulls in their existing QuickBooks Online

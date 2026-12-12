@@ -12,6 +12,7 @@ import { CustomersPage } from "@/pages/CustomersPage"
 import { CustomerProfilePage } from "@/pages/CustomerProfilePage"
 import { BillingPage } from "@/pages/BillingPage"
 import { MyInvoicesPage } from "@/pages/MyInvoicesPage"
+import { SubscriptionPage } from "@/pages/SubscriptionPage"
 import { TeamPage } from "@/pages/TeamPage"
 import { ReferralsPage } from "@/pages/ReferralsPage"
 import { DashboardPage } from "@/pages/DashboardPage"
@@ -114,6 +115,14 @@ export default function App() {
           element={
             <RequireBizAdmin>
               <BillingPage />
+            </RequireBizAdmin>
+          }
+        />
+        <Route
+          path="/subscription"
+          element={
+            <RequireBizAdmin>
+              <SubscriptionPage />
             </RequireBizAdmin>
           }
         />

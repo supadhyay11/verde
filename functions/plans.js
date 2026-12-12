@@ -3,8 +3,8 @@ const { onDocumentCreated } = require("firebase-functions/v2/firestore")
 const { getFirestore, FieldValue } = require("firebase-admin/firestore")
 
 /**
- * Verde plans. Pro is $39.99/month for up to 3 technicians, Premium is
- * $69.99/month for up to 10; every feature is in both. A "technician" here
+ * Verde plans. Pro is $39.99/month for up to 3 crew, Premium is
+ * $69.99/month for up to 10 crew, and larger teams contact us; every feature is in both. A "technician" here
  * is anyone with a service login in the business (the owner and every
  * teammate, admin or technician role), i.e. every users/{uid} doc with
  * role "provider" in that business.
@@ -19,8 +19,8 @@ const { getFirestore, FieldValue } = require("firebase-admin/firestore")
  * A business with no businessPlans doc (everything created before plans
  * existed) counts as Pro with no trial date.
  *
- * Payment is not collected yet (no card at signup). When Stripe billing is
- * switched on, it should write `plan` here from the subscription instead.
+ * Payment: Stripe subscriptions (functions/stripe-billing.js) write plan,
+ * subscriptionStatus and currentPeriodEnd here from Stripe's webhook.
  */
 
 const PLANS = {
@@ -48,19 +48,97 @@ async function countTechnicians(db, businessId) {
   return snap.data().count
 }
 
+/**
+ * Whether the business may use Verde right now:
+ *   "active"  - paid subscription (or a Stripe trial with a card on file)
+ *   "grace"   - a payment failed (Stripe is retrying), or the free trial ended
+ *               a few days ago; keep working but warn
+ *   "trial"   - free trial still running
+ *   "expired" - trial over and no live subscription
+ * Only "expired" can lock the app, and only when config/billing.enforce is
+ * true (see functions/stripe-billing.js).
+ */
+// Businesses created before Verde's paid plans were added (test accounts and
+// early users) stay free until the end of Mar 31, 2027 Pacific, the same rule
+// Tadpool uses. Change these two dates to change that.
+const EXISTING_CUTOFF = new Date("2026-12-13T08:00:00Z")
+const EXISTING_FREE_UNTIL = "2027-04-01T07:00:00.000Z"
+
+function toDate(v) {
+  if (!v) return null
+  if (typeof v.toDate === "function") return v.toDate()
+  const d = new Date(v)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+/** The date the business's free time ends, after the existing-business rule. */
+function effectiveTrialEnd(data) {
+  const created = toDate(data?.createdAt)
+  const existing = !data || !data.trialEndsAt || (created && created < EXISTING_CUTOFF)
+  if (!existing) return data.trialEndsAt
+  const own = toDate(data?.trialEndsAt)
+  return own && own > new Date(EXISTING_FREE_UNTIL) ? own.toISOString() : EXISTING_FREE_UNTIL
+}
+
+/** A business that signed up after paid plans launched (not one of the
+ * grandfathered ones). Those must pick a plan and add a card to start the
+ * trial; the card is saved now and charged only when the trial ends. */
+function isNewBusiness(data) {
+  const created = toDate(data?.createdAt)
+  return !!(data && data.trialEndsAt && created && created >= EXISTING_CUTOFF)
+}
+
+const LIVE_STATUSES = ["active", "trialing", "past_due", "unpaid", "incomplete"]
+
+// After the free time ends with no plan, the business keeps working for a few
+// more days (with a warning) before the app goes view-only.
+const GRACE_DAYS = 5
+
+function accessFrom(data, now = Date.now()) {
+  const status = data?.subscriptionStatus
+  if (status === "active" || status === "trialing") return "active"
+  if (status === "past_due") return "grace"
+  const end = new Date(effectiveTrialEnd(data)).getTime()
+  if (end > now) return "trial"
+  return now < end + GRACE_DAYS * 86400000 ? "grace" : "expired"
+}
+
+/** When the grace days after an ended free period run out (null once a plan exists). */
+function graceEndsAt(data) {
+  const status = data?.subscriptionStatus
+  if (status === "active" || status === "trialing" || status === "past_due") return null
+  return new Date(new Date(effectiveTrialEnd(data)).getTime() + GRACE_DAYS * 86400000).toISOString()
+}
+
 async function getPlanInfo(db, businessId) {
-  const [planSnap, used] = await Promise.all([
+  const [planSnap, used, configSnap] = await Promise.all([
     db.collection("businessPlans").doc(businessId).get(),
     countTechnicians(db, businessId),
+    db.collection("config").doc("billing").get(),
   ])
   const data = planSnap.exists ? planSnap.data() : null
+  const config = configSnap.exists ? configSnap.data() : {}
   const key = planKey(data)
   return {
     plan: key,
     planName: PLANS[key].name,
     maxTechnicians: PLANS[key].maxTechnicians,
     used,
-    trialEndsAt: data?.trialEndsAt ?? null,
+    trialEndsAt: effectiveTrialEnd(data),
+    subscriptionStatus: data?.subscriptionStatus ?? null,
+    currentPeriodEnd: data?.currentPeriodEnd ?? null,
+    cancelAtPeriodEnd: data?.cancelAtPeriodEnd === true,
+    interval: data?.interval ?? null,
+    hasBillingAccount: !!data?.stripeCustomerId,
+    access: accessFrom(data),
+    // True while a new business is still in its free trial but has not yet
+    // chosen a plan and saved a card. The app sends its admin to the plan
+    // screen until this is false.
+    needsPlanSetup:
+      isNewBusiness(data) && !LIVE_STATUSES.includes(data?.subscriptionStatus) && accessFrom(data) === "trial",
+    graceEndsAt: graceEndsAt(data),
+    enforce: config.enforce === true,
+    showInNativeApp: config.showInNativeApp === true,
   }
 }
 
@@ -71,8 +149,8 @@ async function assertRoomForTechnician(db, businessId) {
     throw new HttpsError(
       "failed-precondition",
       info.plan === "pro"
-        ? `Your Pro plan includes up to ${info.maxTechnicians} technicians. Upgrade to Premium (up to ${PLANS.premium.maxTechnicians}) to add more.`
-        : `Your Premium plan includes up to ${info.maxTechnicians} technicians. Contact support@verde-gardener-app.web.app if you need a larger team.`
+        ? `Your Pro plan includes up to ${info.maxTechnicians} crew. Upgrade to Premium (up to ${PLANS.premium.maxTechnicians} crew) to add more.`
+        : `Your Premium plan includes up to ${info.maxTechnicians} crew. For more than 10 crew, contact us at admin@dayolabs.com and we'll set up a plan for you.`
     )
   }
 }
@@ -106,8 +184,9 @@ exports.getTeamPlan = onCall(async (request) => {
   return getPlanInfo(db, businessId)
 })
 
-// Verde admin only: until card payments exist, this is how a business is
-// moved between plans.
+// Verde admin only: moves a business between plans by hand (e.g. a deal
+// agreed outside the app). A business that pays through Stripe gets its plan
+// from stripe-billing.js instead.
 exports.adminSetBusinessPlan = onCall(async (request) => {
   const uid = request.auth?.uid
   if (!uid) throw new HttpsError("unauthenticated", "You must be signed in.")
@@ -134,3 +213,8 @@ exports.adminSetBusinessPlan = onCall(async (request) => {
 })
 
 exports.assertRoomForTechnician = assertRoomForTechnician
+exports.PLANS = PLANS
+exports.countTechnicians = countTechnicians
+exports.accessFrom = accessFrom
+exports.graceEndsAt = graceEndsAt
+exports.effectiveTrialEnd = effectiveTrialEnd

@@ -1,3 +1,4 @@
+import { assertCanWrite } from "@/lib/billing-lock"
 import { tr } from "@/lib/i18n/core"
 import * as React from "react"
 import {
@@ -275,6 +276,7 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
 
   const updateJob = React.useCallback(
     async (id: string, patch: Partial<ServiceJob>) => {
+      assertCanWrite()
       await updateDoc(doc(db, "jobs", id), stripUndefined(patch))
 
       if (patch.status === "completed" && businessId) {
@@ -317,6 +319,7 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
   )
 
   const addJob = React.useCallback(async (job: ServiceJob) => {
+    assertCanWrite()
     const { id: _id, ...rest } = job
     void _id
     await addDoc(collection(db, "jobs"), stripUndefined(rest))
@@ -324,6 +327,7 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
 
   const addCustomer = React.useCallback(
     async (input: AddCustomerInput) => {
+      assertCanWrite()
       if (!businessId) throw new Error(tr("No business found for this account."))
       const propertyRef = await addDoc(collection(db, "properties"), {
         businessId,
@@ -357,6 +361,7 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
 
   const updateCustomer = React.useCallback(
     async (propertyId: string, input: UpdateCustomerInput) => {
+      assertCanWrite()
       await updateDoc(doc(db, "properties", propertyId), {
         customerName: input.name,
         address: input.address,
@@ -372,11 +377,13 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
   )
 
   const deleteCustomer = React.useCallback(async (propertyId: string) => {
+    assertCanWrite()
     await deleteDoc(doc(db, "properties", propertyId))
   }, [])
 
   const uploadJobPhoto = React.useCallback(
     async (jobId: string, file: File) => {
+      assertCanWrite()
       if (!businessId) throw new Error(tr("No business found for this account."))
       const ext = file.type === "image/png" ? "png" : "jpg"
       const path = `jobs/${businessId}/${jobId}/photo-${Date.now()}.${ext}`
@@ -424,6 +431,7 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
   )
 
   const addMessage = React.useCallback(async (message: ChatMessage) => {
+    assertCanWrite()
     const { id: _id, ...rest } = message
     void _id
     // Stored as a plain ISO string (like every other createdAt in this app)
@@ -437,6 +445,7 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
 
   const uploadChatPhoto = React.useCallback(
     async (propertyId: string, file: File) => {
+      assertCanWrite()
       if (!businessId || !user) throw new Error(tr("No business found for this account."))
       const ext = file.type === "image/png" ? "png" : "jpg"
       const path = `chat/${businessId}/${propertyId}/${Date.now()}.${ext}`
@@ -476,6 +485,7 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
   // if the provider edits their Venmo/Zelle settings after sending it.
   const createInvoice = React.useCallback(
     async (input: CreateInvoiceInput) => {
+      assertCanWrite()
       if (!businessId || !business) throw new Error(tr("No business found for this account."))
       const property = properties.find((p) => p.id === input.propertyId)
       if (!property) throw new Error(tr("Customer not found."))
@@ -539,6 +549,7 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
   // this function doesn't re-send anything automatically.
   const updateInvoice = React.useCallback(
     async (invoiceId: string, patch: UpdateInvoiceInput) => {
+      assertCanWrite()
       await updateDoc(
         doc(db, "invoices", invoiceId),
         stripUndefined({
@@ -553,6 +564,7 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
   )
 
   const markInvoicePaid = React.useCallback(async (invoiceId: string, paid: boolean) => {
+    assertCanWrite()
     await updateDoc(
       doc(db, "invoices", invoiceId),
       stripUndefined({
@@ -563,10 +575,12 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const deleteInvoice = React.useCallback(async (invoiceId: string) => {
+    assertCanWrite()
     await deleteDoc(doc(db, "invoices", invoiceId))
   }, [])
 
   const deleteJob = React.useCallback(async (jobId: string) => {
+    assertCanWrite()
     await deleteDoc(doc(db, "jobs", jobId))
   }, [])
 
@@ -574,6 +588,7 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
   // profile page - see the Property.sentiment doc comment in types.
   const updateCustomerSentiment = React.useCallback(
     async (propertyId: string, sentiment: number) => {
+      assertCanWrite()
       await updateDoc(doc(db, "properties", propertyId), { sentiment })
     },
     []

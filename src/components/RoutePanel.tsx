@@ -269,7 +269,7 @@ export function RoutePanel({ techId, onTechIdChange, canChangeTech }: RoutePanel
         </div>
         {canChangeTech && technicians.length > 1 && (
           <label className="ml-auto flex items-center gap-2 text-sm">
-            <span className="text-muted-foreground">{t("Technician")}</span>
+            <span className="text-muted-foreground">{t("Crew member")}</span>
             <select
               value={techId}
               onChange={(e) => onTechIdChange(e.target.value)}
@@ -348,7 +348,7 @@ export function RoutePanel({ techId, onTechIdChange, canChangeTech }: RoutePanel
               )}
               {needsTechPick && (
                 <p className="text-xs text-muted-foreground">
-                  {t("This day has several technicians. Pick one above to optimize their route.")}
+                  {t("This day has several crew members. Pick one above to optimize their route.")}
                 </p>
               )}
             </div>

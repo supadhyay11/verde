@@ -27,7 +27,7 @@ function generatePassword() {
 
 const ROLE_LABEL: Record<BusinessRole, string> = {
   admin: "Admin",
-  technician: "Technician",
+  technician: "Crew member",
 }
 
 function CopyableCredential({ label, value }: { label: string; value: string }) {
@@ -169,18 +169,18 @@ export function TeamPage() {
 
   return (
     <div className="flex min-h-full flex-col gap-4 bg-background pb-8">
-      <TopBar title={t("Team")} showBack backTo="/profile" />
+      <TopBar title={t("Crew")} showBack backTo="/profile" />
 
       <div className="flex flex-col gap-4 px-4">
         <p className="text-sm text-muted-foreground">
-          {t("Add technicians to your team so they can log in and complete the jobs you schedule for them. Admins can manage customers, billing, and the team; technicians only see and complete their assigned jobs.")}
+          {t("Add crew members so they can log in and complete the jobs you schedule for them. Admins can manage customers, billing, and the crew; crew members only see and complete their assigned jobs.")}
         </p>
 
         {plan && (
           <Card className="gap-1 p-3.5">
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-semibold">
-                {plan.used} {t("of")} {plan.maxTechnicians} {t("technicians")}
+                {plan.used} {t("of")} {plan.maxTechnicians} {t("crew")}
               </p>
               <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
                 {plan.planName} {t("plan")}
@@ -195,11 +195,17 @@ export function TeamPage() {
             {atLimit && (
               <p className="pt-1 text-xs text-muted-foreground">
                 {plan.plan === "pro"
-                  ? t("You're at the limit for Pro. Premium covers up to 10 technicians.")
+                  ? t("You're at the limit for Pro. Premium covers up to 10 crew.")
                   : t("You're at the limit for Premium.")}{" "}
-                <Link to="/support" className="font-medium text-primary underline-offset-2 hover:underline">
-                  {t("Contact us to")} {plan.plan === "pro" ? "upgrade" : "add more"}
-                </Link>
+                {plan.plan === "pro" ? (
+                  <Link to="/subscription" className="font-medium text-primary underline-offset-2 hover:underline">
+                    {t("Upgrade to Premium")}
+                  </Link>
+                ) : (
+                  <a href="mailto:admin@dayolabs.com" className="font-medium text-primary underline-offset-2 hover:underline">
+                    {t("For more than 10 crew, contact us")}
+                  </a>
+                )}
                 .
               </p>
             )}
@@ -267,7 +273,7 @@ export function TeamPage() {
                       className="h-9 flex-1 rounded-lg border border-input bg-transparent px-2.5 text-xs"
                     >
                       <option value="admin">{t("Admin")}</option>
-                      <option value="technician">{t("Technician")}</option>
+                      <option value="technician">{t("Crew member")}</option>
                     </select>
                     {confirmRemoveUid === member.id ? (
                       <div className="flex items-center gap-1.5">
@@ -361,7 +367,7 @@ export function TeamPage() {
                   onChange={(e) => setNewRole(e.target.value as BusinessRole)}
                   className="h-11 w-full rounded-xl border border-input bg-transparent px-3 text-sm"
                 >
-                  <option value="technician">{t("Technician - completes assigned jobs")}</option>
+                  <option value="technician">{t("Crew member - completes assigned jobs")}</option>
                   <option value="admin">{t("Admin - full access, same as you")}</option>
                 </select>
               </div>
@@ -392,7 +398,7 @@ export function TeamPage() {
             disabled={atLimit}
             onClick={() => setAdding(true)}
           >
-            <Plus className="size-4" /> {t("Add a Technician")}
+            <Plus className="size-4" /> {t("Add a Crew Member")}
           </Button>
         )}
 

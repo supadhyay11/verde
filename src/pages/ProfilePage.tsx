@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Bell, ChevronRight, Clock, Gift, Globe, Image as ImageIcon, KeyRound, LifeBuoy, LogOut, Mail, MapPin, Phone, Trash2, Users, Wallet } from "lucide-react"
+import { Bell, ChevronRight, Clock, CreditCard, Gift, Globe, Image as ImageIcon, KeyRound, LifeBuoy, LogOut, Mail, MapPin, Phone, Trash2, Users, Wallet } from "lucide-react"
 import { LanguageToggle, useT } from "@/lib/i18n"
 import { TopBar } from "@/components/TopBar"
 import { Card } from "@/components/ui/card"
@@ -205,7 +205,7 @@ export function ProfilePage() {
           {user.role === "provider"
             ? isBizAdmin(user)
               ? t("Service Provider · Admin")
-              : t("Technician")
+              : t("Crew member")
             : t("Property Owner")}
         </p>
       </div>
@@ -215,7 +215,17 @@ export function ProfilePage() {
           <Button asChild variant="outline" className="w-full justify-between">
             <Link to="/team">
               <span className="flex items-center gap-2">
-                <Users className="size-4" /> {t("Team")}
+                <Users className="size-4" /> {t("Crew")}
+              </span>
+              <ChevronRight className="size-4 text-muted-foreground" />
+            </Link>
+          </Button>
+        )}
+        {isBizAdmin(user) && (
+          <Button asChild variant="outline" className="w-full justify-between">
+            <Link to="/subscription">
+              <span className="flex items-center gap-2">
+                <CreditCard className="size-4" /> {t("Subscription")}
               </span>
               <ChevronRight className="size-4 text-muted-foreground" />
             </Link>
