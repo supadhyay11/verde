@@ -1,0 +1,95 @@
+name: Build Android app (Verde)
+
+# The Android app is a native Capacitor shell (native-shell/) that loads
+# https://verde-gardener-app.web.app. Website changes reach the app on their
+# own; this only needs to run when the shell itself changes.
+#
+# Every run makes a test APK that can be installed straight on an Android
+# phone (download "verde-android-test-apk" from the run). Once the upload key
+# secrets exist (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS), it also makes the signed bundle for Google Play.
+on:
+  push:
+    branches: [main, verde-capacitor]
+    paths: ["native-shell/**", ".github/workflows/build-android.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: native-shell
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: native-shell/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate the Android project
+        run: npx cap add android
+
+      - name: Install image library
+        run: pip install --break-system-packages pillow || pip install pillow
+
+      - name: Apply brand, permissions, push config, version and signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+            echo "VERDE_KEYSTORE_PATH=$RUNNER_TEMP/upload.keystore" >> "$GITHUB_ENV"
+            echo "SIGNED=true" >> "$GITHUB_ENV"
+            export VERDE_KEYSTORE_PATH="$RUNNER_TEMP/upload.keystore"
+          else
+            echo "No upload key configured yet: building the test APK only"
+          fi
+          python3 scripts/customize-android.py
+          npx cap sync android
+
+      - name: Build test APK
+        working-directory: native-shell/android
+        run: ./gradlew assembleDebug
+
+      - name: Build Play Store bundle (AAB)
+        if: env.SIGNED == 'true'
+        working-directory: native-shell/android
+        env:
+          VERDE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VERDE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: ./gradlew bundleRelease
+
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: verde-android-test-apk
+          path: native-shell/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 30
+
+      - name: Upload Play Store bundle
+        if: env.SIGNED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: verde-android-aab
+          path: native-shell/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30

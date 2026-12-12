@@ -2,13 +2,13 @@ import { BillingGate } from "@/components/BillingGate"
 import { useT, tr } from "@/lib/i18n"
 import { VerdeMark } from "@/components/VerdeMark"
 import * as React from "react"
-import { NavLink, Outlet } from "react-router-dom"
+import { NavLink, Outlet, useNavigate } from "react-router-dom"
 import { Briefcase, DollarSign, LayoutGrid, Mail, MessageCircle, ShieldAlert, User, Users } from "lucide-react"
 import { AddToHomeScreenBanner } from "@/components/AddToHomeScreenBanner"
 import { cn } from "@/lib/utils"
 import { isBizAdmin, useAuth } from "@/lib/auth-context"
 import { useJobsStore } from "@/lib/jobs-store"
-import { listenForForegroundPush } from "@/lib/push-notifications"
+import { listenForForegroundPush, listenForNativePush, syncNativePush } from "@/lib/push-notifications"
 import { isImpersonatingSession } from "@/pages/ImpersonatePage"
 
 // Anything at this width or wider is treated as "a laptop/desktop browser
@@ -120,6 +120,36 @@ export function AppShell() {
     })
     return () => unsubscribe?.()
   }, [])
+
+  // Phone app only (no-ops in a browser): register this device for push once
+  // signed in, and open the right screen when a notification is tapped.
+  const navigate = useNavigate()
+  const uid = user?.id
+  React.useEffect(() => {
+    if (!uid) return
+    let cleanup: (() => void) | undefined
+    let cancelled = false
+    syncNativePush(uid).then((fn) => {
+      if (cancelled) fn()
+      else cleanup = fn
+    })
+    return () => {
+      cancelled = true
+      cleanup?.()
+    }
+  }, [uid])
+  React.useEffect(() => {
+    let unsubscribe: (() => void) | undefined
+    let cancelled = false
+    listenForNativePush((path) => navigate(path)).then((fn) => {
+      if (cancelled) fn()
+      else unsubscribe = fn
+    })
+    return () => {
+      cancelled = true
+      unsubscribe?.()
+    }
+  }, [navigate])
 
   const lastReadAt = user?.lastReadAt ?? {}
   const unreadTotal = messages.filter((m) => {

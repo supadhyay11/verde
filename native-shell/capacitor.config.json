@@ -1,0 +1,38 @@
+{
+  "appId": "com.dayolabs.verde",
+  "appName": "Verde",
+  "webDir": "www",
+  "appendUserAgent": "VerdeNativeApp",
+  "server": {
+    "url": "https://verde-gardener-app.web.app",
+    "cleartext": false,
+    "allowNavigation": [
+      "verde-gardener-app.web.app",
+      "verde-gardener-app.firebaseapp.com"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "FirebaseMessaging": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    }
+  },
+  "backgroundColor": "#14532d",
+  "experimental": {
+    "ios": {
+      "spm": {
+        "packageOptions": {
+          "@capacitor-firebase/messaging": {
+            "symlink": true
+          }
+        }
+      }
+    }
+  }
+}

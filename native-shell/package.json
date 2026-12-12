@@ -1,0 +1,19 @@
+{
+  "name": "verde-native-shell",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Verde iPhone and Android apps: a native Capacitor shell that loads the live Verde web app (same approach as Tadpool's apps)",
+  "scripts": {
+    "add:android": "npx cap add android && python3 scripts/customize-android.py",
+    "add:ios": "npx cap add ios && python3 scripts/customize-ios.py",
+    "sync": "npx cap sync"
+  },
+  "dependencies": {
+    "@capacitor-firebase/messaging": "^8.7.0",
+    "@capacitor/android": "^8.5.2",
+    "@capacitor/cli": "^8.5.2",
+    "@capacitor/core": "^8.5.2",
+    "@capacitor/ios": "^8.5.2",
+    "firebase": "^12.6.0"
+  }
+}

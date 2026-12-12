@@ -1,0 +1,63 @@
+name: Register Verde phone apps in Firebase
+
+# One-off setup for the phone apps' push notifications: makes sure the Android
+# app and the iPhone app (both com.dayolabs.verde) are registered in the
+# verde-gardener-app Firebase project, and saves their config files
+# (google-services.json and GoogleService-Info.plist) as a download on the run.
+# Those files are public app settings, not secrets; they get committed to
+# native-shell/. Safe to run again: it only adds an app that is missing.
+on:
+  push:
+    branches: [verde-capacitor]
+    paths: [".github/workflows/native-firebase-apps.yml"]
+  workflow_dispatch:
+
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Register apps and fetch their config
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          FB="npx -y firebase-tools@15.34.1 --project verde-gardener-app --non-interactive"
+          mkdir -p out
+          app_id() {
+            $FB apps:list "$1" --json | node -e '
+              let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{
+                const r=JSON.parse(s).result||[];
+                const a=r.find(x=>(x.packageName||x.bundleId)==="com.dayolabs.verde");
+                process.stdout.write(a?a.appId:"")})'
+          }
+          A=$(app_id ANDROID)
+          if [ -z "$A" ]; then
+            $FB apps:create ANDROID "Verde Android" --package-name com.dayolabs.verde
+            A=$(app_id ANDROID)
+          fi
+          I=$(app_id IOS)
+          if [ -z "$I" ]; then
+            $FB apps:create IOS "Verde iOS" --bundle-id com.dayolabs.verde
+            I=$(app_id IOS)
+          fi
+          echo "Android app: $A"
+          echo "iOS app: $I"
+          $FB apps:sdkconfig ANDROID "$A" -o out/google-services.json
+          $FB apps:sdkconfig IOS "$I" -o out/GoogleService-Info.plist
+          rm -f "$RUNNER_TEMP/sa.json"
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verde-firebase-app-config
+          path: out/
+          retention-days: 7
