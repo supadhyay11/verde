@@ -9,7 +9,8 @@ Messaging, both platforms) and camera / photo access for visit photos.
 The `android/` and `ios/` folders are generated, not committed.
 
 ## Android
-GitHub Actions > "Build Android app (Verde)" builds it on every change here.
+GitHub Actions > "Build Android app (Verde)" builds it on every change here
+(push is on: google-services.json is committed here).
 Each run has an installable test APK. A signed Play Store bundle is built once
 the upload key secrets are added (see the workflow file).
 
