@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Bell, ChevronRight, Clock, CreditCard, Gift, Globe, Image as ImageIcon, KeyRound, LifeBuoy, LogOut, Mail, MapPin, Phone, Trash2, Users, Wallet } from "lucide-react"
-import { LanguageToggle, useT } from "@/lib/i18n"
+import { LanguageToggle, getLang, useT } from "@/lib/i18n"
 import { TopBar } from "@/components/TopBar"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -564,6 +564,16 @@ export function ProfilePage() {
             <LifeBuoy className="size-4" /> {t("Help & Support")}
           </Link>
         </Button>
+
+        <p className="text-center text-xs text-muted-foreground">
+          <a href={`/privacy.html#${getLang()}`} target="_blank" rel="noreferrer" className="underline">
+            {t("Privacy Policy")}
+          </a>
+          {" · "}
+          <a href={`/terms.html#${getLang()}`} target="_blank" rel="noreferrer" className="underline">
+            {t("Terms of Service")}
+          </a>
+        </p>
 
         <Button variant="outline" className="w-full" onClick={handleLogout}>
           <LogOut className="size-4" /> {t("Sign Out")}

@@ -1,4 +1,4 @@
-import { LanguageToggle, useT, tr } from "@/lib/i18n"
+import { LanguageToggle, getLang, useT, tr } from "@/lib/i18n"
 import { VerdeMark } from "@/components/VerdeMark"
 import * as React from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
@@ -487,7 +487,18 @@ export function SignUpPage() {
           </div>
         )}
 
-        <p className="mt-6 text-center text-sm text-muted-foreground">
+<p className="mt-6 text-center text-xs text-muted-foreground">
+          {t("By creating an account you agree to the")}{" "}
+          <a href={`/terms.html#${getLang()}`} target="_blank" rel="noreferrer" className="underline">
+            {t("Terms of Service")}
+          </a>{" "}
+          {t("and")}{" "}
+          <a href={`/privacy.html#${getLang()}`} target="_blank" rel="noreferrer" className="underline">
+            {t("Privacy Policy")}
+          </a>
+          .
+        </p>
+        <p className="mt-4 text-center text-sm text-muted-foreground">
           {t("Already have an account?")}{" "}
           <Link to="/login" className="font-semibold text-primary hover:underline">
             {t("Sign In")}
