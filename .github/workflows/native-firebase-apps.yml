@@ -3,9 +3,8 @@ name: Register Verde phone apps in Firebase
 # One-off setup for the phone apps' push notifications: makes sure the Android
 # app and the iPhone app (both com.dayolabs.verde) are registered in the
 # verde-gardener-app Firebase project, and saves their config files
-# (google-services.json and GoogleService-Info.plist) as a download on the run.
-# Those files are public app settings, not secrets; they get committed to
-# native-shell/. Safe to run again: it only adds an app that is missing.
+# (google-services.json and GoogleService-Info.plist) into native-shell/ on
+# this branch. Those files are public app settings, not secrets. Safe to run again: it only adds an app that is missing.
 on:
   push:
     branches: [verde-capacitor]
@@ -16,8 +15,10 @@ jobs:
   register:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -56,8 +57,16 @@ jobs:
           rm -f "$RUNNER_TEMP/sa.json"
           ls -la out
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: verde-firebase-app-config
-          path: out/
-          retention-days: 7
+      - name: Save the config files to native-shell/
+        run: |
+          set -euo pipefail
+          cp out/google-services.json out/GoogleService-Info.plist native-shell/
+          rm -rf out
+          git add native-shell/google-services.json native-shell/GoogleService-Info.plist
+          if git diff --cached --quiet; then
+            echo "Config files already up to date"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898299+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Add Firebase config for the Verde phone apps"
+          git push
