@@ -260,8 +260,10 @@ service cloud.firestore {
       // or not - that's what lets the emailed/texted invoice link work
       // without requiring the customer to log in.
       allow get: if true;
+      // Listing a business's invoices is for its admins only - crew members
+      // (technicians) never see the business's billing or revenue.
       allow list: if isSignedIn() &&
-        ((myRole() == 'provider' && resource.data.businessId == myBusinessId()) ||
+        ((isBizAdmin() && resource.data.businessId == myBusinessId()) ||
          (myRole() == 'owner' && resource.data.propertyId == myPropertyId()) ||
          isAdmin());
       allow create: if isSignedIn() &&

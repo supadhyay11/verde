@@ -13,7 +13,7 @@ import {
 import { TopBar } from "@/components/TopBar"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { useAuth } from "@/lib/auth-context"
+import { isBizAdmin, useAuth } from "@/lib/auth-context"
 import { useJobsStore } from "@/lib/jobs-store"
 import { localDateIso, localTodayIso } from "@/lib/date"
 import type { JobStatus, ServiceJob } from "@/types"
@@ -130,6 +130,9 @@ export function DashboardPage() {
   const { jobs, properties, invoices } = useJobsStore()
 
   const isProvider = user?.role === "provider"
+  // Crew members (technicians) get the jobs part of this screen only -
+  // revenue, unpaid totals, customers and billing are for business admins.
+  const isAdmin = isBizAdmin(user)
   const firstName = user?.name.split(" ")[0]
 
   const activeJobs = jobs.filter((j) => j.status !== "completed")
@@ -274,10 +277,13 @@ export function DashboardPage() {
             {t("Good Morning,")} {firstName}
           </h2>
           <p className="text-sm text-muted-foreground">
-            {t("Here is the status of your customers today.")}
+            {isAdmin
+              ? t("Here is the status of your customers today.")
+              : t("Here are your jobs for today.")}
           </p>
         </div>
 
+        {isAdmin && (
         <div className="grid grid-cols-2 gap-3 lg:max-w-lg">
           <Button asChild size="lg">
             <Link to="/jobs/new">
@@ -290,6 +296,7 @@ export function DashboardPage() {
             </Link>
           </Button>
         </div>
+        )}
 
         <Link to="/jobs">
           <Card className="bg-brand-gradient shadow-elevated-lg hover:shadow-elevated-lg relative gap-1 overflow-hidden border-0 p-4 text-primary-foreground transition-shadow">
@@ -320,7 +327,8 @@ export function DashboardPage() {
         {/* KPI row: Revenue, Active Customers, Jobs This Week, Outstanding -
             colored icon badges (not the app's muted tokens) per request,
             so each tile reads at a glance instead of blending together. */}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className={"grid gap-3 " + (isAdmin ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-1 lg:max-w-xs")}>
+          {isAdmin && (
           <Link to="/my-billing">
             <Card className="gap-1 p-4 transition-shadow hover:shadow-md">
               <span className="mb-1 flex size-8 items-center justify-center rounded-lg bg-green-100">
@@ -333,6 +341,8 @@ export function DashboardPage() {
               </p>
             </Card>
           </Link>
+          )}
+          {isAdmin && (
           <Link to="/customers">
             <Card className="gap-1 p-4 transition-shadow hover:shadow-md">
               <span className="mb-1 flex size-8 items-center justify-center rounded-lg bg-blue-100">
@@ -345,6 +355,7 @@ export function DashboardPage() {
               </p>
             </Card>
           </Link>
+          )}
           <Link to="/jobs">
             <Card className="gap-1 p-4 transition-shadow hover:shadow-md">
               <span className="mb-1 flex size-8 items-center justify-center rounded-lg bg-amber-100">
@@ -358,6 +369,7 @@ export function DashboardPage() {
               <p className="text-xs text-muted-foreground">{t("completed so far")}</p>
             </Card>
           </Link>
+          {isAdmin && (
           <Link to="/my-billing">
             <Card className="gap-1 p-4 transition-shadow hover:shadow-md">
               <span className="mb-1 flex size-8 items-center justify-center rounded-lg bg-red-100">
@@ -370,6 +382,7 @@ export function DashboardPage() {
               </p>
             </Card>
           </Link>
+          )}
         </div>
 
         {/* Job status donut - this week's jobs by real status, vivid colors */}
@@ -387,7 +400,7 @@ export function DashboardPage() {
 
         {/* Billing - the panel header goes to the full invoice list,
             each row goes to that specific invoice. */}
-        {billingList.length > 0 && (
+        {isAdmin && billingList.length > 0 && (
           <Card className="gap-3 p-4">
             <Link to="/my-billing">
               <p className="font-display font-semibold">{t("Billing")}</p>

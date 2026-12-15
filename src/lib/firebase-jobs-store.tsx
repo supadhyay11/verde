@@ -138,6 +138,10 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth()
   const businessId = user?.businessId
   const isProvider = user?.role === "provider"
+  // Only a business admin may see the business's invoices and money
+  // totals. Crew members (businessRole "technician") never load them;
+  // firestore.rules refuses the same list for them.
+  const canSeeBusinessBilling = isProvider && (user?.businessRole ?? "admin") === "admin"
 
   const [jobs, setJobs] = React.useState<ServiceJob[]>([])
   const [properties, setProperties] = React.useState<Property[]>([])
@@ -239,13 +243,26 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
       setMessages(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ChatMessage))
     })
 
-    // Same provider-sees-all / owner-sees-own-property split as jobs.
-    const invoicesQuery = isProvider
-      ? query(collection(db, "invoices"), where("businessId", "==", businessId))
-      : query(collection(db, "invoices"), where("propertyId", "==", user.propertyId ?? "__none__"))
-    const unsubInvoices = onSnapshot(invoicesQuery, (snap) => {
-      setInvoices(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Invoice))
-    })
+    // Business admins see every invoice in the business; owners only see
+    // their own property's. Crew members load none: invoices and revenue
+    // are the business's private numbers.
+    let unsubInvoices = () => {}
+    if (canSeeBusinessBilling) {
+      const invoicesQuery = query(collection(db, "invoices"), where("businessId", "==", businessId))
+      unsubInvoices = onSnapshot(invoicesQuery, (snap) => {
+        setInvoices(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Invoice))
+      })
+    } else if (!isProvider) {
+      const invoicesQuery = query(
+        collection(db, "invoices"),
+        where("propertyId", "==", user.propertyId ?? "__none__")
+      )
+      unsubInvoices = onSnapshot(invoicesQuery, (snap) => {
+        setInvoices(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Invoice))
+      })
+    } else {
+      setInvoices([])
+    }
 
     return () => {
       unsubJobs()
@@ -272,7 +289,7 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
     // the "re-run when the signed-in user or their property changes"
     // behavior this effect needs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [businessId, isProvider, user?.id, user?.propertyId])
+  }, [businessId, isProvider, canSeeBusinessBilling, user?.id, user?.propertyId])
 
   const updateJob = React.useCallback(
     async (id: string, patch: Partial<ServiceJob>) => {

@@ -207,6 +207,7 @@ export const ES: Record<string, string> = {
   "Help & Support": "Ayuda y soporte",
   "Helps us tailor Verde for you.": "Nos ayuda a adaptar Verde para usted.",
   "Here is the status of your customers today.": "Este es el estado de sus clientes hoy.",
+  "Here are your jobs for today.": "Estos son sus trabajos de hoy.",
   "Here's the status of your garden.": "Este es el estado de su jardín.",
   "Here's your garden service report from {biz} for {date}:": "Aquí está su informe de servicio de jardinería de {biz} del {date}:",
   "Hi {name},": "Hola {name},",
