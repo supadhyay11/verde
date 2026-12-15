@@ -30,8 +30,14 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@v2
+      - name: Show which account is doing the setup
+        run: echo "::notice::Setup runs as $(gcloud config get account 2>/dev/null)"
       - name: Turn on the Google Play Developer API
-        run: gcloud services enable androidpublisher.googleapis.com pubsub.googleapis.com --project "$PROJECT"
+        run: |
+          if ! gcloud services enable androidpublisher.googleapis.com pubsub.googleapis.com --project "$PROJECT" 2> "$RUNNER_TEMP/err"; then
+            echo "::error::$(grep -v -i -E 'token|key' "$RUNNER_TEMP/err" | tr '\n' ' ' | cut -c1-600)"
+            exit 1
+          fi
       - name: Make the notification topic
         run: |
           gcloud pubsub topics describe "$TOPIC" --project "$PROJECT" >/dev/null 2>&1 \
