@@ -48,9 +48,9 @@ purchase, with no card.
      (the account GitHub deploys with) the role "Pub/Sub Admin".
    Then Claude runs the "Google Play billing setup" workflow (it makes the
    notification topic and lets Google Play publish to it) and turns on the
-   googlePlayNotifications function. Until then, Android purchases are still
-   checked with Google when they are made, but renewals and cancellations
-   made in Google Play are not seen by Verde.
+   googlePlayNotifications function. Until the Play API is on and step 3 is
+   done, Verde can't check Android purchases; iPhone purchases don't need
+   any of this.
 3. Users and permissions > Invite new users: invite
    `575984972955-compute@developer.gserviceaccount.com` with "View financial
    data" and "Manage orders and subscriptions" for the Verde app. This lets

@@ -96,7 +96,7 @@ exports.appleStoreNotifications = appleStoreNotifications
 // Google Play's renewal and cancel notifications arrive on a Pub/Sub topic.
 // Turned off until the Pub/Sub API is on and the deploy account may make
 // topics (see native-shell/store/billing-setup.md); until then the deploy
-// fails on it. Purchases are still checked with Google when they are made.
+// fails on it.
 // exports.googlePlayNotifications = googlePlayNotifications
 void googlePlayNotifications
 exports.adminSetBillingConfig = adminSetBillingConfig
