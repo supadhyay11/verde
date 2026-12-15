@@ -33,6 +33,9 @@ jobs:
       - name: Show which account is doing the setup
         run: echo "::notice::Setup runs as $(gcloud config get account 2>/dev/null)"
       - name: Turn on the Google Play Developer API
+        # The deploy account may not turn on APIs; Shail turns them on in the
+        # Cloud console, so a refusal here is only a note.
+        continue-on-error: true
         run: |
           if ! gcloud services enable androidpublisher.googleapis.com pubsub.googleapis.com --project "$PROJECT" 2> "$RUNNER_TEMP/err"; then
             echo "::error::$(grep -v -i -E 'token|key' "$RUNNER_TEMP/err" | tr '\n' ' ' | cut -c1-600)"

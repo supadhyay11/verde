@@ -39,9 +39,18 @@ purchase, with no card.
 1. Payments profile linked to the developer account (Setup > Payments
    profile). Optional: the 15% service fee tier is automatic for the first
    $1M a year.
-2. Run the "Google Play billing setup (run once, by hand)" workflow in GitHub
-   Actions (Claude can run it with your yes). It turns on the Play Developer
-   API, makes the notification topic and lets Google Play publish to it.
+2. Google Cloud console (console.cloud.google.com), project
+   verde-gardener-app, signed in as the project's owner:
+   - APIs & Services > Library: turn on "Google Play Android Developer API"
+     and "Cloud Pub/Sub API".
+   - IAM & Admin > IAM: give
+     `firebase-adminsdk-fbsvc@verde-gardener-app.iam.gserviceaccount.com`
+     (the account GitHub deploys with) the role "Pub/Sub Admin".
+   Then Claude runs the "Google Play billing setup" workflow (it makes the
+   notification topic and lets Google Play publish to it) and turns on the
+   googlePlayNotifications function. Until then, Android purchases are still
+   checked with Google when they are made, but renewals and cancellations
+   made in Google Play are not seen by Verde.
 3. Users and permissions > Invite new users: invite
    `575984972955-compute@developer.gserviceaccount.com` with "View financial
    data" and "Manage orders and subscriptions" for the Verde app. This lets
