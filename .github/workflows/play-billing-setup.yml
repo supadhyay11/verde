@@ -8,11 +8,14 @@ name: Google Play billing setup (run once, by hand)
 #      not made it already)
 #   3. lets Google Play's own notification account publish to that topic
 # It only runs when started by hand: GitHub > Actions > this workflow >
-# Run workflow. It changes nothing in Play Console; those steps are in
+# Run workflow, or by pushing to the branch ops/play-billing-setup (GitHub
+# only offers the Run button for workflows that are on main). It changes nothing in Play Console; those steps are in
 # native-shell/store/billing-setup.md.
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ops/play-billing-setup]
 
 jobs:
   setup:
