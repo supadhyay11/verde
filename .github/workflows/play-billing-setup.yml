@@ -1,0 +1,47 @@
+name: Google Play billing setup (run once, by hand)
+
+# One-time Google Cloud setup so Google Play can tell Verde when a
+# subscription renews, lapses or is cancelled, and so Verde's server can
+# check purchases with Google:
+#   1. turns on the Google Play Developer API in the verde-gardener-app project
+#   2. makes the Pub/Sub topic verde-play-billing (if the backend deploy has
+#      not made it already)
+#   3. lets Google Play's own notification account publish to that topic
+# It only runs when started by hand: GitHub > Actions > this workflow >
+# Run workflow. It changes nothing in Play Console; those steps are in
+# native-shell/store/billing-setup.md.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      PROJECT: verde-gardener-app
+      TOPIC: verde-play-billing
+    steps:
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Turn on the Google Play Developer API
+        run: gcloud services enable androidpublisher.googleapis.com pubsub.googleapis.com --project "$PROJECT"
+      - name: Make the notification topic
+        run: |
+          gcloud pubsub topics describe "$TOPIC" --project "$PROJECT" >/dev/null 2>&1 \
+            || gcloud pubsub topics create "$TOPIC" --project "$PROJECT"
+      - name: Let Google Play publish to it
+        run: |
+          gcloud pubsub topics add-iam-policy-binding "$TOPIC" --project "$PROJECT" \
+            --member=serviceAccount:google-play-developer-notifications@system.gserviceaccount.com \
+            --role=roles/pubsub.publisher
+      - name: Show the account Play Console needs to invite
+        run: |
+          num=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
+          echo "Invite this account in Play Console > Users and permissions:"
+          echo "  ${num}-compute@developer.gserviceaccount.com"
+          echo "Topic for Play Console > Monetization setup > Real-time developer notifications:"
+          echo "  projects/$PROJECT/topics/$TOPIC"

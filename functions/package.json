@@ -14,7 +14,8 @@
     "firebase-functions": "^6.3.1",
     "nodemailer": "^6.9.14",
     "pdfkit": "^0.15.2",
-    "stripe": "^22.6.2"
+    "stripe": "^22.6.2",
+    "google-auth-library": "^9.15.1"
   },
   "private": true
 }

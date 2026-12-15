@@ -1,7 +1,7 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https")
 const { getAuth } = require("firebase-admin/auth")
 const { getFirestore } = require("firebase-admin/firestore")
-const { cancelBusinessSubscription, STRIPE_SECRET_KEY } = require("./stripe-billing")
+const { cancelBusinessStoreSubscription } = require("./store-billing")
 
 /**
  * Lets a signed-in user permanently delete their own account, from inside
@@ -29,7 +29,7 @@ const { cancelBusinessSubscription, STRIPE_SECRET_KEY } = require("./stripe-bill
  *   other teammates are untouched - this is "I'm leaving this team", not
  *   "shut the business down".
  */
-exports.selfDeleteAccount = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (request) => {
+exports.selfDeleteAccount = onCall(async (request) => {
   const uid = request.auth?.uid
   if (!uid) {
     throw new HttpsError("unauthenticated", "You must be signed in.")
@@ -72,10 +72,12 @@ exports.selfDeleteAccount = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (requ
         // The business's only admin, and nobody else can take over - same
         // whole-business cascade as the original single-operator case.
         // Stop Verde's own subscription first so a deleted business is
-        // never charged again. A Stripe hiccup must not block the deletion
-        // the person asked for, so log it for a Verde admin to finish.
+        // never charged again (Google Play only: an Apple subscription is
+        // cancelled by the person in their iPhone settings, and the delete
+        // screen says so). A store hiccup must not block the deletion the
+        // person asked for, so log it for a Verde admin to finish.
         try {
-          await cancelBusinessSubscription(db, businessId, STRIPE_SECRET_KEY.value())
+          await cancelBusinessStoreSubscription(db, businessId)
         } catch (err) {
           console.error("selfDeleteAccount: couldn't cancel subscription for", businessId, err)
           await db

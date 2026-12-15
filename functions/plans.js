@@ -19,8 +19,11 @@ const { getFirestore, FieldValue } = require("firebase-admin/firestore")
  * A business with no businessPlans doc (everything created before plans
  * existed) counts as Pro with no trial date.
  *
- * Payment: Stripe subscriptions (functions/stripe-billing.js) write plan,
- * subscriptionStatus and currentPeriodEnd here from Stripe's webhook.
+ * Payment: Apple in-app purchase and Google Play Billing
+ * (functions/store-billing.js) write plan, subscriptionStatus and
+ * currentPeriodEnd here, from the phone app's purchase and from the stores'
+ * own notifications. (functions/stripe-billing.js is kept for later but is
+ * not deployed.)
  */
 
 const PLANS = {
@@ -50,13 +53,13 @@ async function countTechnicians(db, businessId) {
 
 /**
  * Whether the business may use Verde right now:
- *   "active"  - paid subscription (or a Stripe trial with a card on file)
- *   "grace"   - a payment failed (Stripe is retrying), or the free trial ended
+ *   "active"  - paid subscription
+ *   "grace"   - a payment failed (the store is retrying), or the free trial ended
  *               a few days ago; keep working but warn
  *   "trial"   - free trial still running
  *   "expired" - trial over and no live subscription
  * Only "expired" can lock the app, and only when config/billing.enforce is
- * true (see functions/stripe-billing.js).
+ * true (see adminSetBillingConfig in functions/store-billing.js).
  */
 // Businesses created before Verde's paid plans were added (test accounts and
 // early users) stay free until the end of Mar 31, 2027 Pacific, the same rule
@@ -81,8 +84,8 @@ function effectiveTrialEnd(data) {
 }
 
 /** A business that signed up after paid plans launched (not one of the
- * grandfathered ones). Those must pick a plan and add a card to start the
- * trial; the card is saved now and charged only when the trial ends. */
+ * grandfathered ones). When config/billing.requirePlanAtSignup is on, those
+ * are sent to the plan screen first. */
 function isNewBusiness(data) {
   const created = toDate(data?.createdAt)
   return !!(data && data.trialEndsAt && created && created >= EXISTING_CUTOFF)
@@ -129,16 +132,20 @@ async function getPlanInfo(db, businessId) {
     currentPeriodEnd: data?.currentPeriodEnd ?? null,
     cancelAtPeriodEnd: data?.cancelAtPeriodEnd === true,
     interval: data?.interval ?? null,
-    hasBillingAccount: !!data?.stripeCustomerId,
+    hasBillingAccount: !!data?.billingProvider,
+    billingProvider: data?.billingProvider ?? null,
     access: accessFrom(data),
     // True while a new business is still in its free trial but has not yet
-    // chosen a plan and saved a card. The app sends its admin to the plan
-    // screen until this is false.
+    // subscribed, and Verde has chosen to ask for a plan at signup
+    // (config/billing.requirePlanAtSignup, off by default). The phone app
+    // then sends its admin to the plan screen until this is false.
     needsPlanSetup:
-      isNewBusiness(data) && !LIVE_STATUSES.includes(data?.subscriptionStatus) && accessFrom(data) === "trial",
+      config.requirePlanAtSignup === true &&
+      isNewBusiness(data) &&
+      !LIVE_STATUSES.includes(data?.subscriptionStatus) &&
+      accessFrom(data) === "trial",
     graceEndsAt: graceEndsAt(data),
     enforce: config.enforce === true,
-    showInNativeApp: config.showInNativeApp === true,
   }
 }
 
@@ -185,8 +192,8 @@ exports.getTeamPlan = onCall(async (request) => {
 })
 
 // Verde admin only: moves a business between plans by hand (e.g. a deal
-// agreed outside the app). A business that pays through Stripe gets its plan
-// from stripe-billing.js instead.
+// agreed outside the app). A business that pays through the App Store or
+// Google Play gets its plan from store-billing.js instead.
 exports.adminSetBusinessPlan = onCall(async (request) => {
   const uid = request.auth?.uid
   if (!uid) throw new HttpsError("unauthenticated", "You must be signed in.")
@@ -214,6 +221,7 @@ exports.adminSetBusinessPlan = onCall(async (request) => {
 
 exports.assertRoomForTechnician = assertRoomForTechnician
 exports.PLANS = PLANS
+exports.getPlanInfo = getPlanInfo
 exports.countTechnicians = countTechnicians
 exports.accessFrom = accessFrom
 exports.graceEndsAt = graceEndsAt

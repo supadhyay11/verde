@@ -1,0 +1,42 @@
+name: Store billing checks
+
+# Runs the tests for the Apple and Google purchase checks in
+# functions/store-billing.js, and confirms that the Apple root certificate
+# the server trusts is the one Apple publishes. Runs on every push that
+# touches the backend, and by hand. It deploys nothing.
+
+on:
+  push:
+    paths:
+      - "functions/**"
+      - ".github/workflows/billing-checks.yml"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install functions packages
+        working-directory: functions
+        run: npm ci
+      - name: Functions load
+        working-directory: functions
+        run: node -e "require('./index.js'); console.log('functions load ok')"
+      - name: Purchase check tests
+        working-directory: functions
+        run: node --test test/store-billing.test.js
+      - name: Apple root certificate matches Apple's own
+        working-directory: functions
+        run: |
+          curl -fsSL https://www.apple.com/certificateauthority/AppleRootCA-G3.cer -o /tmp/AppleRootCA-G3.cer
+          published=$(openssl x509 -inform DER -in /tmp/AppleRootCA-G3.cer -noout -fingerprint -sha256 | cut -d= -f2)
+          pinned=$(node -p "require('./store-billing.js').APPLE_ROOT_G3_SHA256")
+          echo "Apple publishes: $published"
+          echo "Server trusts:   $pinned"
+          test "$published" = "$pinned"

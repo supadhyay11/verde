@@ -24,8 +24,8 @@ function bannerFor(plan: TeamPlan, admin: boolean, t: T): { text: string; urgent
       urgent: false,
       text:
         (days === 1
-          ? t("Your free period ends in 1 day ({date}). Add a card to keep going.", { date: formatDate(plan.trialEndsAt) })
-          : t("Your free period ends in {n} days ({date}). Add a card to keep going.", {
+          ? t("Your free period ends in 1 day ({date}). Pick a plan to keep going.", { date: formatDate(plan.trialEndsAt) })
+          : t("Your free period ends in {n} days ({date}). Pick a plan to keep going.", {
               n: String(days),
               date: formatDate(plan.trialEndsAt),
             })) + who,
@@ -33,7 +33,7 @@ function bannerFor(plan: TeamPlan, admin: boolean, t: T): { text: string; urgent
   }
   if (plan.access === "grace") {
     if (plan.subscriptionStatus === "past_due") {
-      return { urgent: true, text: t("Your last payment didn't go through. Update your card to avoid interruption.") + who }
+      return { urgent: true, text: t("Your last payment didn't go through. Update your payment in the App Store or Google Play to avoid interruption.") + who }
     }
     return {
       urgent: true,
@@ -74,22 +74,22 @@ export function BillingGate({ children }: { children: React.ReactNode }) {
 
   const admin = isBizAdmin(user)
 
-  // Once billing is switched on, a new business starts its free trial on the
-  // plan screen: pick a plan and save a card (charged only when the trial
-  // ends). Not for crew members, older businesses, "View as", or inside the
-  // phone app while purchases there are switched off.
+  // When Verde asks for a plan at signup (config/billing.requirePlanAtSignup),
+  // a new business admin starts on the plan screen in the phone app, where
+  // plans are bought through Apple or Google. Not in a browser (no store
+  // there), and not for crew members, older businesses, or "View as".
   const needsSetup =
     isProvider &&
     admin &&
     !isImpersonatingSession() &&
     plan?.enforce === true &&
     plan.needsPlanSetup === true &&
-    !(IS_NATIVE_APP && !plan.showInNativeApp)
+    IS_NATIVE_APP
   const setupAllowed = ["/subscription", "/profile", "/support", "/verify-email"].includes(location.pathname)
   if (needsSetup && !setupAllowed) return <Navigate to="/subscription" replace />
 
   const banner = isProvider && !isImpersonatingSession() && plan ? bannerFor(plan, admin, t) : null
-  const showLink = admin && !(IS_NATIVE_APP && !plan?.showInNativeApp)
+  const showLink = admin
 
   return (
     <>

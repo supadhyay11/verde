@@ -607,6 +607,11 @@ export function ProfilePage() {
                   ? t("If you're the only admin, this deletes your account and every customer, job, and message in your business. Type DELETE to confirm.")
                   : t("This permanently deletes your account. Type DELETE to confirm.")}
               </p>
+              {user.role === "provider" && isBizAdmin(user) && (
+                <p className="text-xs text-muted-foreground">
+                  {t("A Google Play subscription is cancelled for you. An App Store subscription can only be cancelled by you: on your iPhone, go to Settings > Apple Account > Subscriptions.")}
+                </p>
+              )}
               <Input
                 value={deleteConfirmText}
                 onChange={(e) => setDeleteConfirmText(e.target.value)}
