@@ -93,7 +93,12 @@ const {
 exports.getStoreBilling = getStoreBilling
 exports.verifyStorePurchase = verifyStorePurchase
 exports.appleStoreNotifications = appleStoreNotifications
-exports.googlePlayNotifications = googlePlayNotifications
+// Google Play's renewal and cancel notifications arrive on a Pub/Sub topic.
+// Turned off until the Pub/Sub API is on and the deploy account may make
+// topics (see native-shell/store/billing-setup.md); until then the deploy
+// fails on it. Purchases are still checked with Google when they are made.
+// exports.googlePlayNotifications = googlePlayNotifications
+void googlePlayNotifications
 exports.adminSetBillingConfig = adminSetBillingConfig
 
 // One-time "Connect to QuickBooks" customer import - a business admin
