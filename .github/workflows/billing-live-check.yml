@@ -1,0 +1,32 @@
+name: Billing live check
+
+# Read-only check that the live billing functions answer: Apple's
+# notification address refuses a fake notice, and the purchase functions
+# refuse a caller who isn't signed in. Changes nothing. Runs by hand or on a
+# push to the branch ops/billing-live-check.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ops/billing-live-check]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Call the live functions
+        run: |
+          u=https://us-central1-verde-gardener-app.cloudfunctions.net
+          fail=0
+          check() { # name expected-code curl-args...
+            name=$1; want=$2; shift 2
+            got=$(curl -s -o /tmp/body -w "%{http_code}" "$@")
+            echo "::notice::$name -> HTTP $got ($(head -c 160 /tmp/body | tr '\n' ' '))"
+            [ "$got" = "$want" ] || fail=1
+          }
+          check "Apple notification, fake notice" 400 -X POST -H 'content-type: application/json' -d '{"signedPayload":"x.y.z"}' $u/appleStoreNotifications
+          check "getStoreBilling, not signed in" 401 -X POST -H 'content-type: application/json' -d '{"data":{}}' $u/getStoreBilling
+          check "verifyStorePurchase, not signed in" 401 -X POST -H 'content-type: application/json' -d '{"data":{}}' $u/verifyStorePurchase
+          check "getTeamPlan, not signed in" 401 -X POST -H 'content-type: application/json' -d '{"data":{}}' $u/getTeamPlan
+          exit $fail
