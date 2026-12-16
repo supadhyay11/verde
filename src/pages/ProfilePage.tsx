@@ -1,12 +1,13 @@
 import * as React from "react"
-import { Bell, ChevronRight, Clock, Gift, Globe, Image as ImageIcon, KeyRound, LifeBuoy, LogOut, Mail, MapPin, Phone, Trash2, Users, Wallet } from "lucide-react"
+import { Bell, Clock, Globe, Image as ImageIcon, KeyRound, LifeBuoy, LogOut, Mail, MapPin, Phone, Trash2, Wallet } from "lucide-react"
 import { LanguageToggle, useT } from "@/lib/i18n"
+import { Icon } from "@/components/olivio/Icon"
+import { Pill } from "@/components/olivio/ui"
 import { TopBar } from "@/components/TopBar"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { isBizAdmin, useAuth } from "@/lib/auth-context"
 import { useJobsStore } from "@/lib/jobs-store"
 import {
@@ -16,6 +17,20 @@ import {
   type PushPermissionState,
 } from "@/lib/push-notifications"
 import { Link, useNavigate } from "react-router-dom"
+
+function NavRow({ to, icon, label }: { to: string; icon: string; label: string }) {
+  return (
+    <Link to={to} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border bg-card p-3">
+      <span className="flex items-center gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
+          <Icon name={icon} className="text-[20px]" />
+        </span>
+        <span className="text-[15px] font-semibold">{label}</span>
+      </span>
+      <Icon name="chevron_right" className="text-[22px] text-muted-foreground" />
+    </Link>
+  )
+}
 
 export function ProfilePage() {
   const t = useT()
@@ -191,55 +206,43 @@ export function ProfilePage() {
   return (
     <div className="flex min-h-full flex-col bg-background">
       <TopBar title={t("Profile")} />
-      <div className="flex flex-col items-center gap-2 px-4 py-6">
-        <Avatar className="size-20">
-          <AvatarFallback className="bg-primary/10 text-2xl text-primary">
-            {user.name
-              .split(" ")
-              .map((n) => n[0])
-              .join("")}
-          </AvatarFallback>
-        </Avatar>
-        <h2 className="text-lg font-bold">{user.name}</h2>
-        <p className="text-sm capitalize text-muted-foreground">
-          {user.role === "provider"
-            ? isBizAdmin(user)
-              ? t("Service Provider · Admin")
-              : t("Technician")
-            : t("Property Owner")}
-        </p>
+      <div className="flex items-center gap-4 px-4 py-6">
+        <span className="font-display flex size-[72px] shrink-0 items-center justify-center rounded-full bg-deep-forest text-2xl font-semibold text-white">
+          {user.name
+            .split(" ")
+            .map((n) => n[0])
+            .join("")}
+        </span>
+        <div className="min-w-0">
+          <h2 className="font-display truncate text-2xl font-semibold">{user.name}</h2>
+          <div className="mt-1">
+            <Pill tone="sage">
+              {user.role === "provider"
+                ? isBizAdmin(user)
+                  ? t("Service Provider \u00b7 Admin")
+                  : t("Technician")
+                : t("Property Owner")}
+            </Pill>
+          </div>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 px-4">
         {isBizAdmin(user) && (
-          <Button asChild variant="outline" className="w-full justify-between">
-            <Link to="/team">
-              <span className="flex items-center gap-2">
-                <Users className="size-4" /> {t("Team")}
-              </span>
-              <ChevronRight className="size-4 text-muted-foreground" />
-            </Link>
-          </Button>
+          <NavRow to="/team" icon="groups" label={t("Team")} />
         )}
         {isBizAdmin(user) && (
-          <Button asChild variant="outline" className="w-full justify-between">
-            <Link to="/referrals">
-              <span className="flex items-center gap-2">
-                <Gift className="size-4" /> {t("Refer a garden pro - you both get 3 months free")}
-              </span>
-              <ChevronRight className="size-4 text-muted-foreground" />
-            </Link>
-          </Button>
+          <NavRow to="/referrals" icon="eco" label={t("Refer a garden pro - you both get 3 months free")} />
         )}
         <Card className="gap-2 p-4">
-          <p className="flex items-center gap-1.5 text-sm font-semibold">
-            <Globe className="size-4" /> {t("Language / Idioma")}
+          <p className="font-display flex items-center gap-1.5 font-semibold">
+            <Icon name="language" className="text-[20px] text-primary" /> {t("Language / Idioma")}
           </p>
           <LanguageToggle />
         </Card>
         <Card className="gap-3 p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold">{t("Account")}</p>
+            <p className="font-display font-semibold">{t("Account")}</p>
             {!editingAccount && (
               <Button variant="ghost" size="sm" onClick={startEditingAccount}>
                 {t("Edit")}
