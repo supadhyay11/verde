@@ -1,0 +1,187 @@
+import { useT } from "@/lib/i18n"
+import * as React from "react"
+import { useNavigate, useParams } from "react-router-dom"
+import { TopBar } from "@/components/TopBar"
+import { Icon } from "@/components/olivio/Icon"
+import { Pill, Surface } from "@/components/olivio/ui"
+import { useJobsStore } from "@/lib/jobs-store"
+import { invoiceNumberLabel, invoiceState, invoiceStateLabel, money } from "@/lib/invoice-view"
+
+/** One invoice, Olivio-style: who/what, balance, line items, and the actions a
+ * gardener needs (mark paid by Zelle/Venmo/cash, share the link, delete). */
+export function InvoiceDetailPage() {
+  const t = useT()
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const { invoices, getProperty, markInvoicePaid, deleteInvoice } = useJobsStore()
+  const invoice = invoices.find((i) => i.id === id)
+  const [busy, setBusy] = React.useState(false)
+  const [message, setMessage] = React.useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = React.useState(false)
+
+  if (!invoice) {
+    return (
+      <div className="flex min-h-full flex-col bg-background">
+        <TopBar title={t("Invoice")} showBack backTo="/billing" />
+        <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("Invoice not found.")}</p>
+      </div>
+    )
+  }
+
+  const property = getProperty(invoice.propertyId)
+  const name = invoice.snapCustomerName ?? property?.customerName ?? ""
+  const state = invoiceState(invoice)
+  const link = `${window.location.origin}/invoice/${invoice.id}`
+
+  async function togglePaid() {
+    if (!invoice) return
+    setBusy(true)
+    try {
+      await markInvoicePaid(invoice.id, invoice.status !== "paid")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function share() {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: t("Invoice"), url: link })
+        return
+      }
+      await navigator.clipboard.writeText(link)
+      setMessage(t("Invoice link copied"))
+    } catch {
+      setMessage(link)
+    }
+  }
+
+  async function remove() {
+    if (!invoice) return
+    setBusy(true)
+    try {
+      await deleteInvoice(invoice.id)
+      navigate("/billing", { replace: true })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const secondary =
+    "flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-primary transition-colors hover:bg-secondary/40 disabled:opacity-60"
+
+  return (
+    <div className="flex min-h-full flex-col bg-background pb-8">
+      <TopBar title={t("Invoice")} showBack backTo="/billing" />
+      <div className="flex flex-col gap-3 px-4 pt-2">
+        <Surface className="flex items-center gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground">
+            <Icon name="receipt_long" className="text-[22px]" />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <h1 className="font-mono text-[15px] leading-5 font-semibold">
+              {t("Invoice")} {invoiceNumberLabel(invoice)}
+            </h1>
+            <p className="truncate text-sm text-muted-foreground">
+              {name} {"·"} {invoice.period}
+            </p>
+          </div>
+          <Pill tone={state === "paid" ? "sage" : state === "scheduled" ? "neutral" : "info"}>
+            {invoiceStateLabel(state)}
+          </Pill>
+        </Surface>
+
+        <Surface className="flex flex-col gap-1">
+          <span className="text-[13px] text-muted-foreground">
+            {state === "paid" ? t("Paid in full") : t("Total balance due")}
+          </span>
+          <p
+            className={
+              "font-display text-[28px] leading-[34px] font-bold tracking-tight tabular " +
+              (state === "paid" ? "text-primary" : "text-foreground")
+            }
+          >
+            {money(invoice.amount)}
+          </p>
+          {property?.address && <p className="text-sm text-muted-foreground">{property.address}</p>}
+          {state === "scheduled" && invoice.scheduledSendAt && (
+            <p className="text-sm text-muted-foreground">
+              {t("Emails automatically on {date}", { date: invoice.scheduledSendAt })}
+            </p>
+          )}
+        </Surface>
+
+        <Surface className="flex flex-col gap-3">
+          <h2 className="font-display text-[17px] leading-[22px] font-semibold">{t("Line items")}</h2>
+          <div className="flex flex-col gap-1">
+            <span className="flex items-center gap-1 text-[13px] font-medium text-primary">
+              <Icon name="autorenew" className="text-[15px]" /> {t("Service")}
+            </span>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[15px] leading-5 font-semibold">{invoice.period}</p>
+                {invoice.notes && <p className="mt-0.5 text-sm text-muted-foreground">{invoice.notes}</p>}
+              </div>
+              <p className="font-display text-[15px] font-semibold tabular">{money(invoice.amount)}</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-between border-t border-border pt-3">
+            <span className="font-display text-[17px] font-semibold">{t("Total")}</span>
+            <span className="font-display text-xl font-bold tabular">{money(invoice.amount)}</span>
+          </div>
+        </Surface>
+
+        <div className="flex gap-2">
+          <button type="button" className={secondary} onClick={share}>
+            <Icon name="link" className="text-[20px]" /> {t("Share link")}
+          </button>
+          <button
+            type="button"
+            className={secondary}
+            disabled={busy || state === "scheduled"}
+            onClick={togglePaid}
+          >
+            <Icon name={state === "paid" ? "refresh" : "payments"} className="text-[20px]" />
+            {state === "paid" ? t("Mark unpaid") : t("Record payment")}
+          </button>
+        </div>
+
+        {state !== "paid" && (
+          <p className="px-1 text-center text-xs text-muted-foreground">
+            {t("Customers pay you by Zelle, Venmo or cash. Record it here once it arrives.")}
+          </p>
+        )}
+
+        {message && <p className="px-1 text-center text-sm font-medium text-primary">{message}</p>}
+
+        {state !== "paid" &&
+          (confirmDelete ? (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-error-container p-3">
+              <span className="text-sm font-medium text-on-error-container">{t("Delete this invoice?")}</span>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setConfirmDelete(false)} className="min-h-10 rounded-full px-3 text-sm font-medium">
+                  {t("Cancel")}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={remove}
+                  className="min-h-10 rounded-full bg-destructive px-4 text-sm font-semibold text-destructive-foreground"
+                >
+                  {t("Delete")}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="mx-auto min-h-10 text-sm font-medium text-destructive"
+            >
+              {t("Delete invoice")}
+            </button>
+          ))}
+      </div>
+    </div>
+  )
+}

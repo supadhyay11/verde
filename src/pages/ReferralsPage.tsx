@@ -64,7 +64,7 @@ export function ReferralsPage() {
 
   return (
     <div className="flex flex-col gap-4 pb-6">
-      <TopBar title={t("Refer a garden pro")} showBack backTo="/profile" />
+      <TopBar title={t("Refer a garden pro")} showBack backTo="/billing" />
 
       <div className="flex flex-col gap-4 px-4">
         <Card className="gap-3 border-primary/20 bg-primary/5 p-4">

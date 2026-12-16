@@ -1,6 +1,5 @@
 import { VerdeMark } from "@/components/VerdeMark"
-import { Bell, ChevronLeft } from "lucide-react"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Icon } from "@/components/olivio/Icon"
 import { useNavigate } from "react-router-dom"
 
 export function TopBar({
@@ -44,35 +43,41 @@ export function TopBar({
   }
 
   return (
-    <header className="sticky top-0 z-10 flex items-center justify-between border-b border-border/70 bg-card/90 px-4 py-3.5 backdrop-blur-md">
+    <header className="sticky top-0 z-10 flex items-center justify-between bg-background/95 px-4 py-3 backdrop-blur-md">
       <div className="flex items-center gap-2.5">
         {showBack && (
           <button
             onClick={handleBack}
-            className="-ml-1 flex size-8 items-center justify-center rounded-full text-primary transition-colors hover:bg-accent"
+            className="-ml-1 flex size-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-accent"
           >
-            <ChevronLeft className="size-5" />
+            <Icon name="chevron_left" className="text-[22px]" />
           </button>
         )}
         {showLogo && !showBack && (
-          <span className="bg-brand-gradient shadow-elevated flex size-7 items-center justify-center rounded-full text-white">
+          <span className="flex size-8 items-center justify-center rounded-full bg-deep-forest text-white">
             <VerdeMark className="size-4" />
           </span>
         )}
-        <h1 className="font-display text-base font-bold tracking-tight text-foreground">
+        <h1 className="font-display text-[17px] leading-[22px] font-semibold tracking-tight text-foreground">
           {title}
         </h1>
       </div>
       <div className="flex items-center gap-3">
         {initials ? (
-          <Avatar className="ring-primary/10 size-8 ring-2">
-            <AvatarFallback className="bg-brand-gradient text-xs font-semibold text-white">
-              {initials}
-            </AvatarFallback>
-          </Avatar>
+          <span
+            role="img"
+            aria-label={initials}
+            className="flex size-10 items-center justify-center rounded-full bg-deep-forest text-[15px] font-semibold text-white"
+          >
+            {initials}
+          </span>
         ) : (
-          <button className="flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
-            <Bell className="size-5" />
+          <button
+            type="button"
+            aria-label="Notifications"
+            className="flex size-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-accent"
+          >
+            <Icon name="notifications" className="text-[22px]" />
           </button>
         )}
       </div>

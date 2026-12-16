@@ -2,7 +2,8 @@ import { useT, tr } from "@/lib/i18n"
 import { VerdeMark } from "@/components/VerdeMark"
 import * as React from "react"
 import { NavLink, Outlet } from "react-router-dom"
-import { Briefcase, DollarSign, LayoutGrid, Mail, MessageCircle, ShieldAlert, User, Users } from "lucide-react"
+import { Mail, ShieldAlert } from "lucide-react"
+import { Icon } from "@/components/olivio/Icon"
 import { AddToHomeScreenBanner } from "@/components/AddToHomeScreenBanner"
 import { cn } from "@/lib/utils"
 import { isBizAdmin, useAuth } from "@/lib/auth-context"
@@ -42,25 +43,24 @@ function toMillis(value: unknown): number {
   return 0
 }
 
+// Olivio navigation: Today / Work / Customers / Inbox / Business. A business
+// admin gets "Business" (billing, team, settings) in place of separate
+// Billing and Profile tabs; technicians and customers keep a Profile tab.
 const BASE_NAV_ITEMS = [
-  { to: "/dashboard", label: "Home", icon: LayoutGrid },
-  { to: "/jobs", label: "Jobs", icon: Briefcase },
+  { to: "/dashboard", label: "Today", icon: "today" },
+  { to: "/jobs", label: "Work", icon: "calendar_month" },
 ]
 
-const PROVIDER_NAV_ITEMS = [
-  { to: "/customers", label: "Customers", icon: Users },
-  { to: "/billing", label: "Billing", icon: DollarSign },
-]
+const PROVIDER_NAV_ITEMS = [{ to: "/customers", label: "Customers", icon: "groups" }]
 
 // A customer's own view of what they owe/have paid - see
 // MyInvoicesPage.tsx. Only shown for the "owner" role; a technician gets
-// the same 4 base+tail tabs as before (no billing of any kind).
-const OWNER_NAV_ITEMS = [{ to: "/my-billing", label: "Billing", icon: DollarSign }]
+// the base + tail tabs (no billing of any kind).
+const OWNER_NAV_ITEMS = [{ to: "/my-billing", label: "Billing", icon: "receipt_long" }]
 
-const TAIL_NAV_ITEMS = [
-  { to: "/chat", label: "Chat", icon: MessageCircle },
-  { to: "/profile", label: "Profile", icon: User },
-]
+const INBOX_NAV_ITEM = { to: "/chat", label: "Inbox", icon: "forum" }
+const BUSINESS_NAV_ITEM = { to: "/billing", label: "Business", icon: "storefront" }
+const PROFILE_NAV_ITEM = { to: "/profile", label: "Profile", icon: "person" }
 
 // Soft reminder for anyone who hasn't verified their email yet - mainly
 // technicians, since business admins are stopped at the full-screen code
@@ -101,10 +101,10 @@ export function AppShell() {
   // 4 tabs as an owner, not the full 5.
   const showAdminTabs = isBizAdmin(user)
   const navItems = showAdminTabs
-    ? [...BASE_NAV_ITEMS, ...PROVIDER_NAV_ITEMS, ...TAIL_NAV_ITEMS]
+    ? [...BASE_NAV_ITEMS, ...PROVIDER_NAV_ITEMS, INBOX_NAV_ITEM, BUSINESS_NAV_ITEM]
     : user?.role === "owner"
-      ? [...BASE_NAV_ITEMS, ...OWNER_NAV_ITEMS, ...TAIL_NAV_ITEMS]
-      : [...BASE_NAV_ITEMS, ...TAIL_NAV_ITEMS]
+      ? [...BASE_NAV_ITEMS, ...OWNER_NAV_ITEMS, INBOX_NAV_ITEM, PROFILE_NAV_ITEM]
+      : [...BASE_NAV_ITEMS, INBOX_NAV_ITEM, PROFILE_NAV_ITEM]
 
   // Only shows a notification for messages that arrive while the app is
   // already open in a background/hidden tab - a foreground, visible tab
@@ -152,7 +152,7 @@ export function AppShell() {
             </span>
           </div>
           <nav className="flex flex-1 flex-col gap-1 px-3">
-            {navItems.map(({ to, label, icon: Icon }) => (
+            {navItems.map(({ to, label, icon }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -168,7 +168,7 @@ export function AppShell() {
                 {({ isActive }) => (
                   <>
                     <span className="relative flex items-center justify-center">
-                      <Icon className="size-[18px]" strokeWidth={isActive ? 2.4 : 2} />
+                      <Icon name={icon} filled={isActive} className="text-[22px]" />
                       {to === "/chat" && unreadTotal > 0 && (
                         <span className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-destructive text-[9px] font-bold text-destructive-foreground">
                           {unreadTotal > 9 ? "9+" : unreadTotal}
@@ -204,42 +204,27 @@ export function AppShell() {
         <Outlet />
       </main>
       <nav
-        className={cn(
-          "shadow-elevated-lg grid shrink-0 border-t border-border/70 bg-card/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-md",
-          navItems.length === 6
-            ? "grid-cols-6"
-            : navItems.length === 5
-              ? "grid-cols-5"
-              : "grid-cols-4"
-        )}
+        aria-label="Primary navigation"
+        className="grid shrink-0 border-t border-border bg-card px-1 pb-[env(safe-area-inset-bottom)]"
+        style={{ gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }}
       >
-        {navItems.map(({ to, label, icon: Icon }) => (
+        {navItems.map(({ to, label, icon }) => (
           <NavLink
             key={to}
             to={to}
             className={({ isActive }) =>
               cn(
-                "flex flex-col items-center gap-1 py-2.5 font-medium transition-colors",
-                navItems.length === 6 ? "text-[9.5px]" : "text-[11px]",
+                "flex flex-col items-center gap-0.5 pt-2 pb-2.5 text-xs font-medium transition-colors",
                 isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
               )
             }
           >
             {({ isActive }) => (
               <>
-                <span
-                  className={cn(
-                    "relative flex items-center justify-center rounded-full transition-all",
-                    navItems.length === 6 ? "size-8" : "size-9",
-                    isActive && "bg-primary/10 scale-105"
-                  )}
-                >
-                  <Icon
-                    className={navItems.length === 6 ? "size-4" : "size-5"}
-                    strokeWidth={isActive ? 2.4 : 2}
-                  />
+                <span className="relative flex h-7 items-center justify-center">
+                  <Icon name={icon} filled={isActive} className="text-[24px]" />
                   {to === "/chat" && unreadTotal > 0 && (
-                    <span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-destructive text-[9px] font-bold text-destructive-foreground">
+                    <span className="absolute -top-0.5 -right-2.5 flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-4 font-bold text-destructive-foreground">
                       {unreadTotal > 9 ? "9+" : unreadTotal}
                     </span>
                   )}

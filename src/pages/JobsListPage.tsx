@@ -1,26 +1,12 @@
 import { useT, tr } from "@/lib/i18n"
 import * as React from "react"
 import { Link, useNavigate } from "react-router-dom"
-import {
-  MapPin,
-  Clock,
-  Pencil,
-  Plus,
-  Eye,
-  Search,
-  ChevronDown,
-  ChevronUp,
-  Trash2,
-  Phone,
-  MessageSquare,
-  List,
-  Map as MapIcon,
-} from "lucide-react"
+import { ChevronDown, ChevronUp, Trash2 } from "lucide-react"
 import { TopBar } from "@/components/TopBar"
 import { StatusBadge } from "@/components/StatusBadge"
-import { Card } from "@/components/ui/card"
+import { Icon } from "@/components/olivio/Icon"
+import { FilterChips, PillButton, SearchField, Segmented } from "@/components/olivio/ui"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { RoutePanel } from "@/components/RoutePanel"
 import { isBizAdmin, useAuth } from "@/lib/auth-context"
 import { useJobsStore } from "@/lib/jobs-store"
@@ -142,152 +128,154 @@ function JobCard({
     setEditing(false)
   }
 
+  const recurring = Boolean(job.recurrence && job.recurrence !== "none")
+  const iconBtn =
+    "flex size-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:bg-secondary hover:text-primary"
+
   return (
-    <Card
-      className="gap-2 p-4 transition-shadow hover:shadow-md"
+    <div
+      role="button"
+      tabIndex={0}
+      className="flex cursor-pointer flex-col gap-2 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-secondary/30"
       onClick={() => {
         if (editing) return
         navigate(`/jobs/${job.id}`)
       }}
+      onKeyDown={(e) => {
+        if (!editing && e.key === "Enter") navigate(`/jobs/${job.id}`)
+      }}
     >
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-2">
-          <StatusBadge status={job.status} />
-        </div>
-        {editing ? (
-          <div className="flex flex-wrap items-center justify-end gap-1.5">
-            <input
-              type="date"
-              value={editDate}
-              onClick={(e) => e.stopPropagation()}
-              onChange={(e) => setEditDate(e.target.value)}
-              className="h-8 rounded-md border border-input bg-transparent px-1.5 text-xs"
-            />
-            <input
-              type="time"
-              value={editTime}
-              onClick={(e) => e.stopPropagation()}
-              onChange={(e) => setEditTime(e.target.value)}
-              className="h-8 rounded-md border border-input bg-transparent px-1.5 text-xs"
-            />
-            {canReassign && (
-              <select
-                value={editTechnicianId}
-                onClick={(e) => e.stopPropagation()}
-                onChange={(e) => setEditTechnicianId(e.target.value)}
-                className="h-8 rounded-md border border-input bg-transparent px-1.5 text-xs"
-              >
-                {team.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            )}
-            <Button size="sm" className="h-8 px-2.5" disabled={saving} onClick={handleSave}>
-              {saving ? "..." : t("Save")}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-8 px-2"
-              disabled={saving}
-              onClick={handleCancel}
-            >
-              {t("Cancel")}
-            </Button>
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <div className="flex items-center gap-1">
+            <h3 className="font-display truncate text-[15px] leading-5 font-semibold text-foreground">
+              {property?.customerName}
+            </h3>
+            {recurring && <Icon name="autorenew" className="text-[16px] text-primary" />}
           </div>
-        ) : (
-          <div className="flex items-center gap-1.5">
-            <p className="text-sm font-semibold">{job.scheduledTime}</p>
-            {isProvider && job.status !== "completed" && (
-              <button
-                type="button"
-                onClick={startEdit}
-                aria-label={canReassign ? t("Edit date, time, and assignee") : t("Edit date and time")}
-                className="flex size-6 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <Pencil className="size-3.5" />
-              </button>
+          <p className="text-sm text-muted-foreground">
+            {tr(job.serviceType)}
+            {job.distanceMiles != null && (
+              <> {"\u00b7"} {Number(job.distanceMiles.toFixed(1))} {t("mi")}</>
             )}
-          </div>
-        )}
-      </div>
-      {assigneeName && (
-        <p className="text-xs text-muted-foreground">{t("Assigned to")} {assigneeName}</p>
-      )}
-      {isProvider ? (
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="font-bold">{property?.customerName}</p>
-            {property?.address && (
-              <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                <MapPin className="size-3 shrink-0" /> {property.address}
-              </p>
-            )}
-          </div>
-          {(property?.phone || property?.address) && (
-            <div className="flex shrink-0 gap-1">
-              {property?.address && (
-                <a
-                  href={mapsLink(property.address)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  aria-label={t("Open {name}'s address in Maps", { name: property.customerName })}
-                  className="flex size-8 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                >
-                  <MapPin className="size-3.5" />
-                </a>
-              )}
-              {property?.phone && (
-                <>
-                  <a
-                    href={`tel:${property.phone}`}
-                    onClick={(e) => e.stopPropagation()}
-                    aria-label={t("Call {name}", { name: property.customerName })}
-                    className="flex size-8 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                  >
-                    <Phone className="size-3.5" />
-                  </a>
-                  <a
-                    href={`sms:${property.phone}`}
-                    onClick={(e) => e.stopPropagation()}
-                    aria-label={t("Text {name}", { name: property.customerName })}
-                    className="flex size-8 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                  >
-                    <MessageSquare className="size-3.5" />
-                  </a>
-                </>
-              )}
-            </div>
+          </p>
+          {property?.address && isProvider && (
+            <p className="truncate text-xs text-muted-foreground">{property.address}</p>
           )}
         </div>
-      ) : (
-        <p className="font-bold">{property?.customerName}</p>
-      )}
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span className="flex items-center gap-1">
-          <Clock className="size-3.5" /> {tr(job.serviceType)}
-        </span>
-        {job.distanceMiles != null && (
-          <span className="flex items-center gap-1">
-            <MapPin className="size-3.5" /> {Number(job.distanceMiles.toFixed(1))} {t("mi")}
-          </span>
-        )}
+        <StatusBadge status={job.status} />
       </div>
-      {isProvider && job.status === "completed" && (
-        <p
-          className={
-            "flex items-center gap-1 text-xs " +
-            (job.reportFirstViewedAt ? "text-success" : "text-muted-foreground")
-          }
+
+      {editing ? (
+        <div
+          className="flex flex-wrap items-center gap-1.5 border-t border-border pt-2"
+          onClick={(e) => e.stopPropagation()}
         >
-          <Eye className="size-3" />
-          {job.reportFirstViewedAt ? t("Report viewed") : t("Report not yet viewed")}
-        </p>
+          <input
+            type="date"
+            value={editDate}
+            onChange={(e) => setEditDate(e.target.value)}
+            className="h-9 rounded-lg border border-input bg-card px-2 text-xs"
+          />
+          <input
+            type="time"
+            value={editTime}
+            onChange={(e) => setEditTime(e.target.value)}
+            className="h-9 rounded-lg border border-input bg-card px-2 text-xs"
+          />
+          {canReassign && (
+            <select
+              value={editTechnicianId}
+              onChange={(e) => setEditTechnicianId(e.target.value)}
+              className="h-9 rounded-lg border border-input bg-card px-2 text-xs"
+            >
+              {team.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <Button size="sm" className="h-9 rounded-full px-3" disabled={saving} onClick={handleSave}>
+            {saving ? "..." : t("Save")}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-9 rounded-full px-3"
+            disabled={saving}
+            onClick={handleCancel}
+          >
+            {t("Cancel")}
+          </Button>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+          <span className="text-[13px] leading-[18px] font-medium text-muted-foreground tabular">
+            {job.scheduledTime}
+            {assigneeName && <> {"\u00b7"} {assigneeName}</>}
+          </span>
+          {isProvider && job.status === "completed" ? (
+            <span
+              className={
+                "inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap " +
+                (job.reportFirstViewedAt ? "text-primary" : "text-muted-foreground")
+              }
+            >
+              <Icon name="visibility" className="text-[15px]" />
+              {job.reportFirstViewedAt ? t("Report viewed") : t("Report not yet viewed")}
+            </span>
+          ) : (
+            isProvider && (
+              <div className="flex shrink-0 gap-1">
+                {property?.address && (
+                  <a
+                    href={mapsLink(property.address)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label={t("Open {name}'s address in Maps", { name: property.customerName })}
+                    className={iconBtn}
+                  >
+                    <Icon name="directions" className="text-[18px]" />
+                  </a>
+                )}
+                {property?.phone && (
+                  <>
+                    <a
+                      href={`tel:${property.phone}`}
+                      onClick={(e) => e.stopPropagation()}
+                      aria-label={t("Call {name}", { name: property.customerName })}
+                      className={iconBtn}
+                    >
+                      <Icon name="call" className="text-[18px]" />
+                    </a>
+                    <a
+                      href={`sms:${property.phone}`}
+                      onClick={(e) => e.stopPropagation()}
+                      aria-label={t("Text {name}", { name: property.customerName })}
+                      className={iconBtn}
+                    >
+                      <Icon name="sms" className="text-[18px]" />
+                    </a>
+                  </>
+                )}
+                {job.status !== "completed" && (
+                  <button
+                    type="button"
+                    onClick={startEdit}
+                    aria-label={canReassign ? t("Edit date, time, and assignee") : t("Edit date and time")}
+                    className={iconBtn}
+                  >
+                    <Icon name="edit" className="text-[18px]" />
+                  </button>
+                )}
+              </div>
+            )
+          )}
+        </div>
       )}
-    </Card>
+    </div>
   )
 }
 
@@ -422,7 +410,7 @@ export function JobsListPage() {
   const isAdmin = isBizAdmin(user)
   const [tab, setTab] = React.useState<Tab>("today")
   // Providers can flip the Jobs screen between the usual list and a map of a day's route.
-  const [view, setView] = React.useState<"list" | "map">("map")
+  const [view, setView] = React.useState<"list" | "map">("list")
   const [search, setSearch] = React.useState("")
   // "all" or a technician's user id; shared by the List and Map views.
   // Opens on the signed-in person's own jobs. An admin can switch to
@@ -591,62 +579,43 @@ export function JobsListPage() {
           .map((n) => n[0])
           .join("")}
       />
-      <div className="flex items-center justify-between px-4 pt-4">
-        <div>
-          <h2 className="text-xl font-bold">
-            {isProvider ? t("Jobs") : t("My Service Visits")}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {isProvider
-              ? subtitleText
-              : `${jobs.length} visits \u00b7 starting ${format(new Date(), "MMM d, yyyy")}`}
-          </p>
-        </div>
-        {isProvider && (
-          <div className="flex items-center gap-2">
-            <div className="flex rounded-lg bg-muted p-0.5" role="group" aria-label={t("Jobs view")}>
-              {(
-                [
-                  { key: "list", label: "List", icon: List },
-                  { key: "map", label: "Map", icon: MapIcon },
-                ] as const
-              ).map(({ key, label, icon: Icon }) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={view === key}
-                  onClick={() => setView(key)}
-                  className={
-                    "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold transition-colors " +
-                    (view === key
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground")
-                  }
-                >
-                  <Icon className="size-4" /> {label}
-                </button>
-              ))}
-            </div>
-            <Button asChild size="sm">
+      <div className="flex flex-col gap-3 px-4 pt-2">
+        {isProvider ? (
+          <>
+            <Segmented
+              label={t("Jobs view")}
+              value={view}
+              onChange={setView}
+              options={[
+                { id: "list", label: t("Jobs") },
+                { id: "map", label: t("Routes") },
+              ]}
+            />
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm text-muted-foreground">{subtitleText}</p>
               <Link to="/jobs/new">
-                <Plus className="size-4" /> {t("New")}
+                <PillButton icon="add" tabIndex={-1}>
+                  {t("New Job")}
+                </PillButton>
               </Link>
-            </Button>
+            </div>
+            {view === "list" && (
+              <SearchField
+                value={search}
+                onChange={setSearch}
+                placeholder={t("Search by customer name")}
+              />
+            )}
+          </>
+        ) : (
+          <div>
+            <h2 className="font-display text-xl font-bold">{t("My Service Visits")}</h2>
+            <p className="text-sm text-muted-foreground">
+              {`${jobs.length} visits \u00b7 starting ${format(new Date(), "MMM d, yyyy")}`}
+            </p>
           </div>
         )}
       </div>
-
-      {isProvider && view === "list" && (
-        <div className="relative px-4 pt-3">
-          <Search className="absolute top-1/2 left-7 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t("Search by customer name")}
-            className="pl-9"
-          />
-        </div>
-      )}
 
       {isProvider && isAdmin && view === "list" && team.length > 1 && (
         <div className="flex items-center gap-2 px-4 pt-3">
@@ -657,7 +626,7 @@ export function JobsListPage() {
             id="jobsTechFilter"
             value={techId}
             onChange={(e) => setTechId(e.target.value)}
-            className="h-10 flex-1 rounded-xl border border-input bg-transparent px-3 text-sm sm:max-w-xs"
+            className="h-11 flex-1 rounded-lg border border-border bg-card px-3 text-sm sm:max-w-xs"
           >
             <option value="all">{t("Everyone")}</option>
             {team.map((t) => (
@@ -670,26 +639,16 @@ export function JobsListPage() {
       )}
 
       {isProvider && view === "list" && (
-        <div className="flex gap-2 px-4 pt-3">
-          {tabs.map((t) => {
-            const active = tab === t.key
-            return (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setTab(t.key)}
-                className={
-                  "flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold transition-colors " +
-                  (active
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground")
-                }
-              >
-                {tr(t.label)}
-                {t.count > 0 && <span className="opacity-80">({t.count})</span>}
-              </button>
-            )
-          })}
+        <div className="px-4 pt-3">
+          <FilterChips
+            label={t("Jobs filter")}
+            value={tab}
+            onChange={setTab}
+            options={tabs.map((x) => ({
+              id: x.key,
+              label: x.count > 0 ? `${tr(x.label)} (${x.count})` : tr(x.label),
+            }))}
+          />
         </div>
       )}
 

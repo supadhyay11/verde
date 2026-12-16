@@ -169,7 +169,7 @@ export function TeamPage() {
 
   return (
     <div className="flex min-h-full flex-col gap-4 bg-background pb-8">
-      <TopBar title={t("Team")} showBack backTo="/profile" />
+      <TopBar title={t("Team")} showBack backTo="/billing" />
 
       <div className="flex flex-col gap-4 px-4">
         <p className="text-sm text-muted-foreground">

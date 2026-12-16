@@ -1,56 +1,78 @@
 @import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans/index.css";
+@import "@fontsource-variable/instrument-sans/index.css";
+@import "@fontsource/source-code-pro/500.css";
+@import "@fontsource/source-code-pro/600.css";
+
+/* Material Symbols - a 14 KB subset holding only the icons the app uses
+   (see src/lib/icon-codepoints.ts). Rendered by <Icon/> in
+   src/components/olivio/Icon.tsx. */
+@font-face {
+  font-family: "Material Symbols Subset";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: block;
+  src: url("./assets/fonts/material-symbols-subset.woff2") format("woff2");
+}
 
 @custom-variant dark (&:is(.dark *));
 
+/* Olivio design system ("Grove"): deep forest + action green on a warm
+   off-white canvas, 1px hairline borders, 16-20px card geometry.
+   Source of truth: the original Stitch export. */
 :root {
-  --radius: 0.875rem;
+  --radius: 0.75rem;
 
-  /* Verde brand palette - deep garden green + fresh leaf accent, tuned for a
-     richer, higher-contrast "premium SaaS" feel than the original flatter
-     palette. */
-  --background: oklch(0.985 0.004 150);
-  --foreground: oklch(0.19 0.025 150);
+  --background: #F7F8F5;
+  --foreground: #16231D;
 
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.19 0.025 150);
+  --card: #FFFFFF;
+  --card-foreground: #16231D;
 
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.19 0.025 150);
+  --popover: #FFFFFF;
+  --popover-foreground: #16231D;
 
-  --primary: oklch(0.36 0.11 150);
-  --primary-foreground: oklch(0.99 0.004 150);
+  --primary: #247A52;
+  --primary-foreground: #FFFFFF;
 
-  --secondary: oklch(0.955 0.016 150);
-  --secondary-foreground: oklch(0.3 0.06 150);
+  --secondary: #E7EFE8;
+  --secondary-foreground: #174C3C;
 
-  --muted: oklch(0.96 0.008 150);
-  --muted-foreground: oklch(0.5 0.025 150);
+  --muted: #EEF2EE;
+  --muted-foreground: #64736B;
 
-  --accent: oklch(0.91 0.06 160);
-  --accent-foreground: oklch(0.28 0.09 150);
+  --accent: #E7EFE8;
+  --accent-foreground: #174C3C;
 
-  --destructive: oklch(0.58 0.22 27);
-  --destructive-foreground: oklch(0.98 0.005 150);
+  --destructive: #CB4545;
+  --destructive-foreground: #FFFFFF;
 
-  --success: oklch(0.6 0.16 155);
-  --success-foreground: oklch(0.98 0.01 155);
+  --success: #247A52;
+  --success-foreground: #FFFFFF;
 
-  --warning: oklch(0.75 0.15 75);
-  --warning-foreground: oklch(0.25 0.05 75);
+  --warning: #D98A28;
+  --warning-foreground: #492900;
 
-  --border: oklch(0.91 0.011 150);
-  --input: oklch(0.91 0.011 150);
-  --ring: oklch(0.58 0.09 150);
+  --border: #E2E8E3;
+  --input: #E2E8E3;
+  --ring: #247A52;
 
-  /* Brand accent gradient stops - used for hero surfaces (login, dashboard
-     highlight cards) instead of a flat primary fill. */
-  --brand-glow-1: oklch(0.4 0.13 150);
-  --brand-glow-2: oklch(0.52 0.14 160);
-  --brand-glow-3: oklch(0.62 0.13 160);
+  --deep-forest: #174C3C;
+  --info: #427CB9;
+  --error-container: #FFEDEB;
+  --on-error-container: #8C161D;
+  --warning-container: #FFEEE0;
+  --on-warning-container: #492900;
+  --info-container: #EAF1FF;
+  --on-info-container: #003259;
 
-  --shadow-color: 250 30% 30%;
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --brand-glow-1: #174C3C;
+  --brand-glow-2: #1F6548;
+  --brand-glow-3: #247A52;
+  --shadow-color: 150 20% 20%;
+  --font-sans: "Instrument Sans Variable", "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "Source Code Pro", ui-monospace, monospace;
 }
 
 .dark {
@@ -120,6 +142,15 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-deep-forest: var(--deep-forest);
+  --color-info: var(--info);
+  --color-error-container: var(--error-container);
+  --color-on-error-container: var(--on-error-container);
+  --color-warning-container: var(--warning-container);
+  --color-on-warning-container: var(--on-warning-container);
+  --color-info-container: var(--info-container);
+  --color-on-info-container: var(--on-info-container);
+  --font-mono: var(--font-mono);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -144,6 +175,31 @@
 }
 
 @layer utilities {
+  .ms {
+    font-family: "Material Symbols Subset";
+    font-weight: 400;
+    font-style: normal;
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    line-height: 1;
+    text-transform: none;
+    letter-spacing: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    direction: ltr;
+    vertical-align: middle;
+    flex-shrink: 0;
+    font-variation-settings: "FILL" 0;
+    -webkit-font-smoothing: antialiased;
+  }
+  .ms-filled {
+    font-weight: 500;
+    font-variation-settings: "FILL" 1;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
   /* Soft, tinted elevation used on cards instead of a generic grey shadow -
      reads as a lot more "designed" than shadow-sm/md at basically no cost. */
   .shadow-elevated {
