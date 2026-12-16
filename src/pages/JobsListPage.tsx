@@ -568,7 +568,7 @@ export function JobsListPage() {
     // already done) lives in the subtitle and the tab body itself.
     { key: "today", label: t("Today"), count: todayRemaining.length },
     { key: "completed", label: t("Completed"), count: completedJobs.length },
-    { key: "upcoming", label: "Upcoming", count: upcomingJobs.length },
+    { key: "upcoming", label: t("Upcoming"), count: upcomingJobs.length },
   ]
 
   return (

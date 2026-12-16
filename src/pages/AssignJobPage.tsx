@@ -175,7 +175,7 @@ export function AssignJobPage() {
               {team.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
-                  {t.id === user?.id ? " (you)" : ""}
+                  {t.id === user?.id ? " " + t("(you)") : ""}
                 </option>
               ))}
             </select>

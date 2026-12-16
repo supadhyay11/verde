@@ -678,4 +678,5 @@ export const ES: Record<string, string> = {
   "Customer filter": "Filtro de clientes",
   "Call": "Llamar",
   "Original": "Original",
+  "Upcoming": "Próximos",
 }
