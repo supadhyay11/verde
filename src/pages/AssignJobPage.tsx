@@ -1,12 +1,12 @@
 import { useT, tr } from "@/lib/i18n"
 import * as React from "react"
 import { useNavigate, useSearchParams, Link } from "react-router-dom"
-import { CalendarDays, Clock, MapPin, User as UserIcon } from "lucide-react"
+import { Icon } from "@/components/olivio/Icon"
+import { Surface } from "@/components/olivio/ui"
+import { cn } from "@/lib/utils"
 import { TopBar } from "@/components/TopBar"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { useJobsStore } from "@/lib/jobs-store"
 import { useAuth } from "@/lib/auth-context"
 import { formatTime12h } from "@/lib/date"
@@ -129,15 +129,13 @@ export function AssignJobPage() {
   return (
     <div className="flex min-h-full flex-col bg-background pb-8">
       <TopBar title={t("Schedule Service")} showBack backTo="/customers" />
-      <form onSubmit={handleSubmit} className="flex flex-col gap-7 px-4 py-5">
-        <div className="space-y-2.5">
-          <Label className="flex items-center gap-2 text-base font-semibold text-primary">
-            <MapPin className="size-5" /> {t("Customer")}
-          </Label>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5 px-4 py-5">
+        <Surface className="space-y-2.5">
+          <span className="text-sm font-semibold text-muted-foreground">{t("Customer")}</span>
           <select
             value={propertyId}
             onChange={(e) => setPropertyId(e.target.value)}
-            className="h-14 w-full rounded-xl border border-input bg-transparent px-4 text-base shadow-xs"
+            className="h-12 w-full rounded-lg border border-border bg-card px-3 text-base"
           >
             {properties.map((p) => (
               <option key={p.id} value={p.id}>
@@ -147,11 +145,8 @@ export function AssignJobPage() {
           </select>
 
           {selectedProperty && (
-            <div className="flex flex-col gap-1.5 rounded-xl border p-4 text-base">
-              <p className="flex items-center gap-2 font-semibold">
-                <UserIcon className="size-4 text-muted-foreground" />
-                {selectedProperty.customerName}
-              </p>
+            <div className="flex flex-col gap-1 rounded-lg bg-background p-3 text-base">
+              <p className="font-display font-semibold">{selectedProperty.customerName}</p>
               <p className="text-sm text-muted-foreground">
                 {selectedProperty.address}
               </p>
@@ -161,23 +156,21 @@ export function AssignJobPage() {
                 </p>
               )}
               {!selectedProperty.claimed && (
-                <p className="text-sm text-accent-foreground">
+                <p className="text-sm text-warning">
                   {t("This customer hasn't created their account yet.")}
                 </p>
               )}
             </div>
           )}
-        </div>
+        </Surface>
 
         {team.length > 1 && (
-          <div className="space-y-2.5">
-            <Label className="flex items-center gap-2 text-base font-semibold">
-              <UserIcon className="size-5 text-muted-foreground" /> {t("Assign To")}
-            </Label>
+          <Surface className="space-y-2.5">
+            <span className="text-sm font-semibold text-muted-foreground">{t("Assign To")}</span>
             <select
               value={technicianId}
               onChange={(e) => setTechnicianId(e.target.value)}
-              className="h-14 w-full rounded-xl border border-input bg-transparent px-4 text-base shadow-xs"
+              className="h-12 w-full rounded-lg border border-border bg-card px-3 text-base"
             >
               {team.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -186,77 +179,81 @@ export function AssignJobPage() {
                 </option>
               ))}
             </select>
-          </div>
+          </Surface>
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-2.5">
-            <Label className="flex items-center gap-2 text-base font-semibold">
-              <CalendarDays className="size-5 text-muted-foreground" /> {t("Date")}
-            </Label>
+          <Surface className="space-y-2.5">
+            <span className="text-sm font-semibold text-muted-foreground">{t("Date")}</span>
             <Input
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
               required
-              className="h-14 rounded-xl text-base"
+              className="h-12 text-base"
             />
-          </div>
-          <div className="space-y-2.5">
-            <Label className="flex items-center gap-2 text-base font-semibold">
-              <Clock className="size-5 text-muted-foreground" /> {t("Time")}
-            </Label>
+          </Surface>
+          <Surface className="space-y-2.5">
+            <span className="text-sm font-semibold text-muted-foreground">{t("Time")}</span>
             <Input
               type="time"
               value={time}
               onChange={(e) => setTime(e.target.value)}
               required
-              className="h-14 rounded-xl text-base"
+              className="h-12 text-base"
             />
-          </div>
+          </Surface>
         </div>
 
-        <div className="space-y-2.5">
-          <Label className="text-base font-semibold">{t("Service Type")}</Label>
-          <select
-            value={serviceType}
-            onChange={(e) => setServiceType(e.target.value as ServiceType)}
-            className="h-14 w-full rounded-xl border border-input bg-transparent px-4 text-base shadow-xs"
-          >
+        <Surface className="space-y-2.5">
+          <span className="text-sm font-semibold text-muted-foreground">{t("Service Type")}</span>
+          <div className="flex flex-wrap gap-2">
             {SERVICE_TYPES.map((s) => (
-              <option key={s} value={s}>
+              <button
+                key={s}
+                type="button"
+                aria-pressed={serviceType === s}
+                onClick={() => setServiceType(s)}
+                className={cn(
+                  "min-h-10 rounded-full px-4 text-[13px] font-medium transition-colors",
+                  serviceType === s
+                    ? "bg-primary text-primary-foreground"
+                    : "border border-border bg-card text-muted-foreground"
+                )}
+              >
                 {tr(s)}
-              </option>
+              </button>
             ))}
-          </select>
-        </div>
+          </div>
+        </Surface>
 
         {recurrence !== "none" && (
-          <p className="rounded-xl bg-accent/60 px-4 py-3 text-sm text-accent-foreground">
+          <p className="flex items-center gap-2 rounded-xl bg-secondary px-4 py-3 text-sm text-primary"><Icon name="autorenew" className="text-[18px]" />
             {t("This will automatically repeat")} {recurrence} {t("— the next visit is scheduled as soon as this one is marked complete.")}
           </p>
         )}
 
-        <div className="space-y-2.5">
-          <Label className="text-base font-semibold">
-            {t("Anything else needed this visit? (optional)")}
-          </Label>
-          <div className="grid grid-cols-2 gap-2.5">
-            {availableExtraTasks.map((t) => (
-              <label
-                key={t.id}
-                className="flex items-center gap-2.5 rounded-xl border p-3.5 text-sm font-medium"
+        <Surface className="space-y-2.5">
+          <span className="text-sm font-semibold text-muted-foreground">{t("Anything else needed this visit? (optional)")}</span>
+          <div className="flex flex-wrap gap-2">
+            {availableExtraTasks.map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                aria-pressed={!!extraTasks[x.id]}
+                onClick={() => toggleExtraTask(x.id)}
+                className={cn(
+                  "flex min-h-10 items-center gap-1 rounded-full px-3 text-[13px] font-semibold transition-colors",
+                  extraTasks[x.id]
+                    ? "bg-secondary text-primary"
+                    : "border border-border bg-card text-muted-foreground"
+                )}
               >
-                <Checkbox
-                  className="size-6"
-                  checked={!!extraTasks[t.id]}
-                  onCheckedChange={() => toggleExtraTask(t.id)}
-                />
-                {tr(t.label)}
-              </label>
+                <Icon name={extraTasks[x.id] ? "check" : "add"} className="text-[16px]" /> {tr(x.label)}
+              </button>
             ))}
           </div>
-        </div>
+        </Surface>
 
         {error && <p className="text-base text-destructive">{error}</p>}
 

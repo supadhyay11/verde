@@ -676,4 +676,6 @@ export const ES: Record<string, string> = {
   "Tap to finish": "Toque para terminar",
   "Photos": "Fotos",
   "Customer filter": "Filtro de clientes",
+  "Call": "Llamar",
+  "Original": "Original",
 }

@@ -1,19 +1,14 @@
 import { useT, tr, locale } from "@/lib/i18n"
 import * as React from "react"
-import { useNavigate, useParams } from "react-router-dom"
-import {
-  ArrowLeft,
-  Calendar,
-  CheckCircle2,
-  Mail,
-  MapPin,
-  Phone,
-  Wrench,
-} from "lucide-react"
-import { Card } from "@/components/ui/card"
+import { Link, useNavigate, useParams } from "react-router-dom"
+import { Icon } from "@/components/olivio/Icon"
+import { Pill, Surface } from "@/components/olivio/ui"
+import { TopBar } from "@/components/TopBar"
+import { StatusBadge } from "@/components/StatusBadge"
+import { mapsLink } from "@/lib/maps"
+import { invoiceNumberLabel, invoiceState, invoiceStateLabel } from "@/lib/invoice-view"
 import { Button } from "@/components/ui/button"
 import { useJobsStore } from "@/lib/jobs-store"
-import type { ServiceJob } from "@/types"
 
 function money(amount: number): string {
   return amount.toLocaleString(locale(), { style: "currency", currency: "USD" })
@@ -67,19 +62,6 @@ function sentimentLabel(value: number) {
   return SENTIMENT_BANDS.find((band) => value <= band.max) ?? SENTIMENT_BANDS[1]
 }
 
-function jobStatusLabel(status: ServiceJob["status"]): string {
-  switch (status) {
-    case "completed":
-      return "Completed"
-    case "in-progress":
-      return "In progress"
-    case "scheduled":
-      return "Scheduled"
-    default:
-      return "Pending"
-  }
-}
-
 export function CustomerProfilePage() {
   const t = useT()
   const navigate = useNavigate()
@@ -122,7 +104,7 @@ export function CustomerProfilePage() {
     return (
       <div className="flex flex-col gap-4 p-4">
         <Button variant="outline" size="sm" onClick={() => navigate("/customers")}>
-          <ArrowLeft className="size-3.5" /> {t("Back to Customers")}
+          <Icon name="arrow_back" className="text-[16px]" /> {t("Back to Customers")}
         </Button>
         <p className="text-sm text-muted-foreground">
           {t("Couldn't find that customer - they may have been removed.")}
@@ -138,55 +120,80 @@ export function CustomerProfilePage() {
     updateCustomerSentiment(propertyId, sliderValue)
   }
 
+  const initials = property.customerName
+    .split(" ")
+    .map((n) => n[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase()
+  const action =
+    "flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full border border-border bg-card text-[13px] font-semibold text-primary"
+
   return (
-    <div className="flex flex-col gap-4 p-4 pb-24">
-      <Button variant="outline" size="sm" className="w-fit" onClick={() => navigate("/customers")}>
-        <ArrowLeft className="size-3.5" /> {t("Back to Customers")}
-      </Button>
+    <div className="flex min-h-full flex-col bg-background pb-6">
+      <TopBar title={t("Customer")} showBack backTo="/customers" />
+      <div className="flex flex-col gap-4 px-4 py-4">
+        <Surface className="flex flex-col gap-4 p-5">
+          <div className="flex items-center gap-4">
+            <span className="font-display flex size-16 shrink-0 items-center justify-center rounded-full bg-secondary text-xl font-semibold text-primary">
+              {initials}
+            </span>
+            <div className="min-w-0">
+              <h2 className="font-display truncate text-xl font-semibold">{property.customerName}</h2>
+              <p className="text-sm text-muted-foreground">{property.address}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {t("Customer since")} {customerSinceLabel(property.createdAt)}
+              </p>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            {property.phone && (
+              <a href={`tel:${property.phone}`} className={action}>
+                <Icon name="call" className="text-[18px]" /> {t("Call")}
+              </a>
+            )}
+            {property.phone && (
+              <a href={`sms:${property.phone}`} className={action}>
+                <Icon name="sms" className="text-[18px]" /> {t("Text")}
+              </a>
+            )}
+            {property.email && (
+              <a href={`mailto:${property.email}`} className={action}>
+                <Icon name="mail" className="text-[18px]" /> {t("Email")}
+              </a>
+            )}
+            <a href={mapsLink(property.address)} target="_blank" rel="noreferrer" className={action}>
+              <Icon name="directions" className="text-[18px]" />
+            </a>
+          </div>
+          <Button onClick={() => navigate(`/jobs/new?propertyId=${property.id}`)}>
+            <Icon name="event" className="text-[18px]" /> {t("Schedule Service")}
+          </Button>
+        </Surface>
 
-      <Card className="gap-2 p-4">
-        <p className="text-lg font-bold">{property.customerName}</p>
-        <p className="flex items-center gap-1 text-xs text-muted-foreground">
-          <MapPin className="size-3.5" /> {property.address}
-        </p>
-        {property.phone && (
-          <p className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Phone className="size-3.5" /> {property.phone}
-          </p>
-        )}
-        {property.email && (
-          <p className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Mail className="size-3.5" /> {property.email}
-          </p>
-        )}
-        <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-          <Calendar className="size-3.5" /> {t("Customer since")} {customerSinceLabel(property.createdAt)}
-        </p>
-      </Card>
+        <div className="grid grid-cols-3 gap-2">
+          <Surface className="p-3">
+            <p className="text-xs text-muted-foreground">{t("Jobs completed")}</p>
+            <p className="font-display mt-1 text-xl font-semibold">{completedJobs.length}</p>
+          </Surface>
+          <Surface className="p-3">
+            <p className="text-xs text-muted-foreground">{t("Lifetime paid")}</p>
+            <p className="font-display mt-1 text-xl font-semibold text-primary">{money(lifetimePaid)}</p>
+          </Surface>
+          <Surface className="p-3">
+            <p className="text-xs text-muted-foreground">{t("Outstanding")}</p>
+            <p className={"font-display mt-1 text-xl font-semibold " + (outstanding > 0 ? "text-destructive" : "")}>
+              {money(outstanding)}
+            </p>
+          </Surface>
+        </div>
 
-      <div className="grid grid-cols-3 gap-2">
-        <Card className="gap-1 p-3 text-center">
-          <p className="text-xl font-bold">{completedJobs.length}</p>
-          <p className="text-xs text-muted-foreground">{t("Jobs completed")}</p>
-        </Card>
-        <Card className="gap-1 p-3 text-center">
-          <p className="text-xl font-bold">{money(lifetimePaid)}</p>
-          <p className="text-xs text-muted-foreground">{t("Lifetime paid")}</p>
-        </Card>
-        <Card className="gap-1 p-3 text-center">
-          <p className={"text-xl font-bold " + (outstanding > 0 ? "text-destructive" : "")}>
-            {money(outstanding)}
+        <Surface className="flex flex-col gap-3">
+          <p className="font-display font-semibold">{t("Customer sentiment")}</p>
+          <p className="text-xs text-muted-foreground">
+            {t("How's this relationship going? You set this yourself for now - later we'll be able to pick it up automatically from chat.")}
           </p>
-          <p className="text-xs text-muted-foreground">{t("Outstanding")}</p>
-        </Card>
-      </div>
-
-      <Card className="gap-3 p-4">
-        <p className="text-sm font-bold">{t("Customer sentiment")}</p>
-        <p className="text-xs text-muted-foreground">
-          {t("How's this relationship going? You set this yourself for now - later we'll be able to pick it up automatically from chat.")}
-        </p>
-        <div className="relative h-2.5 w-full rounded-full bg-gradient-to-r from-red-400 via-zinc-300 to-green-400">
+        <div className="relative h-2.5 w-full rounded-full bg-gradient-to-r from-[#CB4545] via-[#E2E8E3] to-[#247A52]">
           <input
             type="range"
             min={0}
@@ -199,83 +206,83 @@ export function CustomerProfilePage() {
             aria-label={t("Customer sentiment")}
           />
         </div>
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>{t("Unhappy")}</span>
-          <span>{t("Neutral")}</span>
-          <span>{t("Happy")}</span>
-        </div>
-        <p className={"text-center text-sm font-semibold " + sentiment.className}>{tr(sentiment.label)}</p>
-      </Card>
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>{t("Unhappy")}</span>
+            <span>{t("Neutral")}</span>
+            <span>{t("Happy")}</span>
+          </div>
+          <p className={"text-center text-sm font-semibold " + sentiment.className}>{tr(sentiment.label)}</p>
+        </Surface>
 
-      <Card className="gap-2 p-4">
-        <p className="text-sm font-bold">{t("Job history")}</p>
-        {propertyJobs.length === 0 && (
-          <p className="py-2 text-xs text-muted-foreground">{t("No jobs for this customer yet.")}</p>
-        )}
-        {propertyJobs.map((job) => {
-          const tech = getUser(job.technicianId)
-          return (
-            <button
-              key={job.id}
-              type="button"
-              onClick={() => navigate(`/jobs/${job.id}`)}
-              className="flex flex-col gap-1 rounded-md border bg-muted/40 px-3 py-2 text-left text-xs hover:bg-muted"
-            >
-              <p className="flex items-center gap-1 font-medium">
-                <Wrench className="size-3.5" /> {job.serviceType}
-              </p>
-              <p className="text-muted-foreground">
-                {formatDate(job.scheduledDate)} · {jobStatusLabel(job.status)}
-                {tech ? ` · ${tech.name}` : ""}
-              </p>
-              {job.completedAt && (
-                <p className="flex items-center gap-1 text-success">
-                  <CheckCircle2 className="size-3" /> {t("Completed")} {formatDateTime(job.completedAt)}
-                </p>
-              )}
-              {job.notes && <p className="text-muted-foreground">“{job.notes}”</p>}
-            </button>
-          )
-        })}
-      </Card>
-
-      <Card className="gap-2 p-4">
-        <p className="text-sm font-bold">{t("Invoice history")}</p>
-        {propertyInvoices.length === 0 && (
-          <p className="py-2 text-xs text-muted-foreground">{t("No invoices for this customer yet.")}</p>
-        )}
-        {propertyInvoices.map((inv) => {
-          const pendingSend = Boolean(inv.scheduledSendAt && !inv.sentAt)
-          return (
-            <div key={inv.id} className="flex flex-col gap-1 rounded-md border bg-muted/40 px-3 py-2.5 text-xs">
-              <p className="text-sm font-semibold">
-                {inv.invoiceNumber != null ? t("Invoice #{n}", { n: inv.invoiceNumber }) : t("Invoice")}
-                {" · "}
-                {inv.period} · {money(inv.amount)}
-              </p>
-              <p
-                className={
-                  pendingSend ? "text-primary" : inv.status === "paid" ? "text-success" : "text-muted-foreground"
-                }
+        <section className="flex flex-col gap-2">
+          <h3 className="font-display text-xl font-semibold">{t("Job history")}</h3>
+          {propertyJobs.length === 0 && (
+            <p className="py-2 text-sm text-muted-foreground">{t("No jobs for this customer yet.")}</p>
+          )}
+          {propertyJobs.map((job) => {
+            const tech = getUser(job.technicianId)
+            return (
+              <button
+                key={job.id}
+                type="button"
+                onClick={() => navigate(`/jobs/${job.id}`)}
+                className="flex flex-col gap-1 rounded-xl border border-border bg-card p-4 text-left"
               >
-                {pendingSend ? t("Scheduled to send") : inv.status === "paid" ? t("Marked as paid") : t("Sent · not yet paid")}
-              </p>
-              <p className="text-muted-foreground">
-                {pendingSend
-                  ? inv.sentByName
-                    ? t("Set up by {name}", { name: inv.sentByName })
-                    : t("Set up automatically")
-                  : inv.sentAt
-                    ? (inv.sentByName ? t("Sent {when} by {name}", { when: formatDateTime(inv.sentAt), name: inv.sentByName }) : t("Sent {when} automatically", { when: formatDateTime(inv.sentAt) }))
-                    : t("Not sent yet")}
-              </p>
-              {inv.status === "paid" && inv.paidAt && (
-                <p className="text-success">{t("Paid")} {formatDateTime(inv.paidAt)}</p>
-              )}
-            </div>
-          )
-        })}
-      </Card>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-display text-[15px] font-semibold">{tr(job.serviceType)}</p>
+                  <StatusBadge status={job.status} />
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {formatDate(job.scheduledDate)}
+                  {tech ? ` \u00b7 ${tech.name}` : ""}
+                </p>
+                {job.completedAt && (
+                  <p className="flex items-center gap-1 text-xs text-primary">
+                    <Icon name="check_circle" className="text-[16px]" /> {t("Completed")} {formatDateTime(job.completedAt)}
+                  </p>
+                )}
+                {job.notes && <p className="text-sm text-muted-foreground">\u201c{job.notes}\u201d</p>}
+              </button>
+            )
+          })}
+        </section>
+
+        <section className="flex flex-col gap-2">
+          <h3 className="font-display text-xl font-semibold">{t("Invoice history")}</h3>
+          {propertyInvoices.length === 0 && (
+            <p className="py-2 text-sm text-muted-foreground">{t("No invoices for this customer yet.")}</p>
+          )}
+          {propertyInvoices.map((inv) => {
+            const st = invoiceState(inv)
+            return (
+              <Link
+                key={inv.id}
+                to={`/billing/invoices/${inv.id}`}
+                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
+              >
+                <div className="min-w-0">
+                  <p className="font-display text-[15px] font-semibold">
+                    {inv.period} <span className="font-mono text-xs font-normal text-muted-foreground">{invoiceNumberLabel(inv)}</span>
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {inv.paidAt && st === "paid"
+                      ? `${t("Paid")} ${formatDateTime(inv.paidAt)}`
+                      : inv.sentAt
+                        ? t("Sent {when} automatically", { when: formatDateTime(inv.sentAt) })
+                        : t("Not sent yet")}
+                  </p>
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                  <span className="font-display font-semibold">{money(inv.amount)}</span>
+                  <Pill tone={st === "paid" ? "sage" : st === "scheduled" ? "neutral" : "info"}>
+                    {invoiceStateLabel(st)}
+                  </Pill>
+                </div>
+              </Link>
+            )
+          })}
+        </section>
+      </div>
     </div>
   )
 }

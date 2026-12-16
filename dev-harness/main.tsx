@@ -9,6 +9,16 @@ import { DashboardPage } from "@/pages/DashboardPage"
 import { CustomersPage } from "@/pages/CustomersPage"
 import { LoginPage } from "@/pages/LoginPage"
 import { JobDetailPage } from "@/pages/JobDetailPage"
+import { AssignJobPage } from "@/pages/AssignJobPage"
+import { ChatListPage } from "@/pages/ChatListPage"
+import { ChatThreadPage } from "@/pages/ChatThreadPage"
+import { CustomerProfilePage } from "@/pages/CustomerProfilePage"
+import { ProfilePage } from "@/pages/ProfilePage"
+import { TeamPage } from "@/pages/TeamPage"
+import { MyInvoicesPage } from "@/pages/MyInvoicesPage"
+import { InvoicePage } from "@/pages/InvoicePage"
+import { JobReportPage } from "@/pages/JobReportPage"
+import { SignUpPage } from "@/pages/SignUpPage"
 import { BillingPage } from "@/pages/BillingPage"
 import { InvoiceDetailPage } from "@/pages/InvoiceDetailPage"
 
@@ -21,10 +31,20 @@ createRoot(document.getElementById("root")!).render(
     <I18nProvider>
       <MemoryRouter initialEntries={[start]}>
         <Routes>
+          <Route path="/signup" element={<SignUpPage />} />
+          <Route path="/report/:jobId" element={<JobReportPage />} />
+          <Route path="/invoice/:invoiceId" element={<InvoicePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route element={<AppShell />}>
             <Route path="/" element={<DashboardPage />} />
+            <Route path="/chat" element={<ChatListPage />} />
+            <Route path="/chat/:propertyId" element={<ChatThreadPage />} />
+            <Route path="/customers/:id" element={<CustomerProfilePage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/team" element={<TeamPage />} />
+            <Route path="/my-billing" element={<MyInvoicesPage />} />
             <Route path="/customers" element={<CustomersPage />} />
+            <Route path="/jobs/new" element={<AssignJobPage />} />
             <Route path="/jobs/:id" element={<JobDetailPage />} />
             <Route path="/jobs" element={<JobsListPage />} />
             <Route path="/billing" element={<BillingPage />} />

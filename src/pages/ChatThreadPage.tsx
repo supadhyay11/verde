@@ -2,7 +2,8 @@ import { pickText } from "@/lib/i18n/text"
 import { useI18n, useT, locale } from "@/lib/i18n"
 import * as React from "react"
 import { useParams } from "react-router-dom"
-import { ImagePlus, Loader2, Send } from "lucide-react"
+import { Loader2 } from "lucide-react"
+import { Icon } from "@/components/olivio/Icon"
 import { TopBar } from "@/components/TopBar"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -99,9 +100,18 @@ export function ChatThreadPage() {
         backTo="/chat"
       />
       {property && (
-        <p className="border-b bg-muted/50 px-4 py-1.5 text-xs text-muted-foreground">
-          {property.customerName} · {property.address}
-        </p>
+        <div className="flex items-center gap-3 border-b border-border bg-card px-4 py-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
+            <Icon name="home" className="text-[20px]" />
+          </span>
+          <div className="min-w-0">
+            <p className="font-display truncate text-sm font-semibold">{property.customerName}</p>
+            <p className="truncate text-xs text-muted-foreground">{property.address}</p>
+          </div>
+          <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary px-2 py-1 text-xs font-semibold text-primary">
+            <Icon name="translate" className="text-[14px]" /> EN · ES
+          </span>
+        </div>
       )}
 
       <div className="flex flex-1 flex-col gap-3 px-4 py-4">
@@ -121,10 +131,10 @@ export function ChatThreadPage() {
               )}
               <div
                 className={cn(
-                  "max-w-[75%] rounded-2xl px-3.5 py-2.5 text-sm",
+                  "max-w-[78%] rounded-2xl px-4 py-3 text-[15px] leading-5",
                   isMine
                     ? "rounded-br-sm bg-primary text-primary-foreground"
-                    : "rounded-bl-sm bg-muted text-foreground"
+                    : "rounded-bl-sm border border-border bg-card text-foreground"
                 )}
               >
                 {message.photoUrl && (
@@ -138,9 +148,12 @@ export function ChatThreadPage() {
                   <>
                     <p className="whitespace-pre-wrap">{pickText(message.text, message.translations, lang).shown}</p>
                     {pickText(message.text, message.translations, lang).original && (
-                      <p className="mt-1 text-[11px] whitespace-pre-wrap italic opacity-60">
-                        {message.text}
-                      </p>
+                      <div className="mt-2 border-t border-current/15 pt-2">
+                        <p className="mb-0.5 flex items-center gap-1 text-[11px] font-semibold opacity-70">
+                          <Icon name="translate" className="text-[14px]" /> {t("Original")}
+                        </p>
+                        <p className="text-[13px] whitespace-pre-wrap opacity-80">{message.text}</p>
+                      </div>
                     )}
                   </>
                 )}
@@ -168,7 +181,7 @@ export function ChatThreadPage() {
       )}
       <form
         onSubmit={handleSend}
-        className="flex items-center gap-2 border-t bg-card p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]"
+        className="flex items-center gap-2 border-t border-border bg-card p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]"
       >
         <input
           ref={fileInputRef}
@@ -181,26 +194,26 @@ export function ChatThreadPage() {
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={uploadingPhoto}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent disabled:opacity-50"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border text-primary disabled:opacity-50"
         >
           {uploadingPhoto ? (
             <Loader2 className="size-5 animate-spin" />
           ) : (
-            <ImagePlus className="size-5" />
+            <Icon name="add_a_photo" className="text-[24px]" />
           )}
         </button>
         <Input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder={t("Type a message...")}
-          className="rounded-full"
+          className="h-11 rounded-full"
         />
         <button
           type="submit"
           className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-50"
           disabled={!draft.trim()}
         >
-          <Send className="size-4" />
+          <Icon name="send" filled className="text-[20px]" />
         </button>
       </form>
     </div>
