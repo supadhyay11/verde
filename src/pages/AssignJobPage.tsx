@@ -172,10 +172,10 @@ export function AssignJobPage() {
               onChange={(e) => setTechnicianId(e.target.value)}
               className="h-12 w-full rounded-lg border border-border bg-card px-3 text-base"
             >
-              {team.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                  {t.id === user?.id ? " " + t("(you)") : ""}
+              {team.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                  {m.id === user?.id ? " " + t("(you)") : ""}
                 </option>
               ))}
             </select>
