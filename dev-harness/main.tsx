@@ -5,6 +5,7 @@ import "../src/index.css"
 import { I18nProvider } from "@/lib/i18n"
 import { AppShell } from "@/components/layout/AppShell"
 import { JobsListPage } from "@/pages/JobsListPage"
+import { DashboardPage } from "@/pages/DashboardPage"
 import { BillingPage } from "@/pages/BillingPage"
 import { InvoiceDetailPage } from "@/pages/InvoiceDetailPage"
 
@@ -18,6 +19,7 @@ createRoot(document.getElementById("root")!).render(
       <MemoryRouter initialEntries={[start]}>
         <Routes>
           <Route element={<AppShell />}>
+            <Route path="/" element={<DashboardPage />} />
             <Route path="/jobs" element={<JobsListPage />} />
             <Route path="/billing" element={<BillingPage />} />
             <Route path="/billing/invoices/:id" element={<InvoiceDetailPage />} />
