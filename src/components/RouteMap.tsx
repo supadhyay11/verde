@@ -23,9 +23,9 @@ interface RouteMapProps {
   className?: string
 }
 
-const NAVY = "#14532D"
-const GREEN = "#15803D"
-const TEAL = "#2F8F4E"
+const NAVY = "#174C3C"
+const GREEN = "#247A52"
+const TEAL = "#247A52"
 
 /** The day's stops as numbered pins joined by a line, in visit order. */
 export function RouteMap({ stops, selectedId, ghostPath, origin, onSelect, className }: RouteMapProps) {

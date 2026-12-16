@@ -6,19 +6,13 @@ import { httpsCallable } from "firebase/functions"
 import {
   Check,
   Copy,
-  Mail,
-  MapPin,
-  Pencil,
-  Phone,
-  Plus,
   QrCode,
-  Search,
   Send,
-  ShieldCheck,
-  Trash2,
   X,
 } from "lucide-react"
 import { TopBar } from "@/components/TopBar"
+import { Icon } from "@/components/olivio/Icon"
+import { FilterChips, Pill, PillButton, SearchField } from "@/components/olivio/ui"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -419,67 +413,16 @@ export function CustomersPage() {
 
       <div className="flex flex-col gap-3 px-4 py-4">
         {properties.length > 0 && (
-          <div className="grid grid-cols-3 gap-2">
-            <Card className="items-center gap-0.5 p-3 text-center">
-              <p className="text-lg font-bold">{properties.length}</p>
-              <p className="text-[11px] text-muted-foreground">
-                {t("total customer")}{properties.length === 1 ? "" : "s"}
-              </p>
-            </Card>
-            <Card
-              className={
-                "items-center gap-0.5 p-0 text-center transition-colors " +
-                (statusFilter === "active" ? "border-success bg-success/10" : "")
-              }
-            >
-              <button
-                type="button"
-                disabled={properties.filter((p) => p.claimed).length === 0}
-                onClick={() =>
-                  setStatusFilter((cur) => (cur === "active" ? null : "active"))
-                }
-                aria-pressed={statusFilter === "active"}
-                className="flex w-full flex-col items-center gap-0.5 p-3 disabled:cursor-default"
-              >
-                <p className="text-lg font-bold text-success">
-                  {properties.filter((p) => p.claimed).length}
-                </p>
-                <p className="text-[11px] text-muted-foreground">{t("active")}</p>
-              </button>
-            </Card>
-            <Card
-              className={
-                "items-center gap-0.5 p-0 text-center transition-colors " +
-                (statusFilter === "pending" ? "border-foreground/30 bg-muted" : "")
-              }
-            >
-              <button
-                type="button"
-                disabled={properties.filter((p) => !p.claimed).length === 0}
-                onClick={() =>
-                  setStatusFilter((cur) => (cur === "pending" ? null : "pending"))
-                }
-                aria-pressed={statusFilter === "pending"}
-                className="flex w-full flex-col items-center gap-0.5 p-3 disabled:cursor-default"
-              >
-                <p className="text-lg font-bold text-muted-foreground">
-                  {properties.filter((p) => !p.claimed).length}
-                </p>
-                <p className="text-[11px] text-muted-foreground">{t("pending")}</p>
-              </button>
-            </Card>
-          </div>
-        )}
-
-        {statusFilter && (
-          <Card className="flex-row items-center justify-between gap-2 p-3">
-            <p className="text-xs font-medium text-foreground">
-              {t("Showing")} {statusFilter} {t("customers only")}
-            </p>
-            <Button variant="outline" size="sm" onClick={() => setStatusFilter(null)}>
-              {t("Clear")}
-            </Button>
-          </Card>
+          <FilterChips
+            label={t("Customer filter")}
+            value={statusFilter ?? "all"}
+            onChange={(id) => setStatusFilter(id === "all" ? null : (id as "active" | "pending"))}
+            options={[
+              { id: "all", label: `${t("All")} (${properties.length})` },
+              { id: "active", label: `${t("Active")} (${properties.filter((p) => p.claimed).length})` },
+              { id: "pending", label: `${t("Pending")} (${properties.filter((p) => !p.claimed).length})` },
+            ]}
+          />
         )}
 
         {justAdded && (
@@ -564,23 +507,22 @@ export function CustomersPage() {
             </form>
           </Card>
         ) : (
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setShowForm(true)}>
-              <Plus className="size-4" /> {t("Add Customer")}
-            </Button>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              {t("{n} customers", { n: properties.length })}
+            </p>
+            <PillButton icon="person_add" onClick={() => setShowForm(true)}>
+              {t("Add Customer")}
+            </PillButton>
           </div>
         )}
 
         {properties.length > 0 && (
-          <div className="relative">
-            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t("Search customers by name, address, or phone")}
-              className="pl-9"
-            />
-          </div>
+          <SearchField
+            value={search}
+            onChange={setSearch}
+            placeholder={t("Search customers by name, address, or phone")}
+          />
         )}
 
         <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
@@ -600,14 +542,22 @@ export function CustomersPage() {
                 onSaved={() => setEditingId(null)}
               />
             ) : (
-              <Card key={property.id} className="gap-2 p-4">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="flex items-center gap-1.5 font-bold">
+              <div key={property.id} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+                <div className="flex items-start gap-3">
+                  <span className="font-display flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-primary">
+                    {property.customerName
+                      .split(" ")
+                      .map((n) => n[0])
+                      .slice(0, 2)
+                      .join("")
+                      .toUpperCase()}
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => navigate(`/customers/${property.id}`)}
-                        className="text-primary underline-offset-2 hover:underline"
+                        className="font-display truncate text-left text-[15px] leading-5 font-semibold text-foreground"
                       >
                         {property.customerName}
                       </button>
@@ -615,36 +565,20 @@ export function CustomersPage() {
                         type="button"
                         onClick={() => setEditingId(property.id)}
                         aria-label={t("Edit {name}", { name: property.customerName })}
-                        className="flex size-6 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                        className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-primary"
                       >
-                        <Pencil className="size-3.5" />
+                        <Icon name="edit" className="text-[16px]" />
                       </button>
-                    </p>
-                    <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <MapPin className="size-3.5" /> {property.address}
-                    </p>
-                    {property.phone && (
-                      <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <Phone className="size-3.5" /> {property.phone}
-                      </p>
-                    )}
-                    {property.email && (
-                      <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <Mail className="size-3.5" /> {property.email}
-                      </p>
-                    )}
+                    </div>
+                    <p className="truncate text-sm text-muted-foreground">{property.address}</p>
+                    {property.phone && <p className="text-xs text-muted-foreground">{property.phone}</p>}
+                    {property.email && <p className="truncate text-xs text-muted-foreground">{property.email}</p>}
                   </div>
-                  <div className="flex items-center gap-2">
-                    {property.claimed ? (
-                      <span className="flex items-center gap-1 rounded-full bg-success/10 px-2 py-1 text-xs font-medium text-success">
-                        <ShieldCheck className="size-3.5" /> {t("Active")}
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
-                        {t("Pending")}
-                      </span>
-                    )}
-                  </div>
+                  {property.claimed ? (
+                    <Pill tone="sage">{t("Active")}</Pill>
+                  ) : (
+                    <Pill tone="warning">{t("Pending")}</Pill>
+                  )}
                 </div>
 
                 {!property.claimed && (
@@ -769,24 +703,24 @@ export function CustomersPage() {
                   </div>
                 ) : (
                   <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="flex-1"
+                    <button
+                      type="button"
+                      className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-full border border-border bg-card text-[13px] font-semibold text-primary"
                       onClick={() => navigate(`/jobs/new?propertyId=${property.id}`)}
                     >
-                      {t("Schedule Service")}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
+                      <Icon name="event" className="text-[18px]" /> {t("Schedule Service")}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("Remove Customer")}
+                      className="flex size-10 items-center justify-center rounded-full border border-border bg-card text-destructive"
                       onClick={() => setConfirmDeleteId(property.id)}
                     >
-                      <Trash2 className="size-3.5 text-destructive" />
-                    </Button>
+                      <Icon name="delete" className="text-[18px]" />
+                    </button>
                   </div>
                 )}
-              </Card>
+              </div>
             )
           )}
           {properties.length === 0 && (

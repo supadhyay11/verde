@@ -106,7 +106,7 @@ export function useT() {
 export function LanguageToggle({ className = "", dark = false }: { className?: string; dark?: boolean }) {
   const { lang, setLang } = useI18n()
   const base = "rounded-full px-3 py-1 text-xs font-bold transition-colors"
-  const on = dark ? "bg-white text-[#14532D]" : "bg-primary text-primary-foreground"
+  const on = dark ? "bg-white text-[#174C3C]" : "bg-primary text-primary-foreground"
   const off = dark ? "text-white/80 hover:text-white" : "text-muted-foreground hover:text-foreground"
   return (
     <div
