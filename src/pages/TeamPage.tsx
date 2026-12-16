@@ -3,6 +3,7 @@ import * as React from "react"
 import { httpsCallable } from "firebase/functions"
 import { Check, Copy, Dices, Plus, ShieldCheck, Trash2, UserCog, Users, X } from "lucide-react"
 import { Link } from "react-router-dom"
+import { Pill } from "@/components/olivio/ui"
 import { TopBar } from "@/components/TopBar"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -182,9 +183,9 @@ export function TeamPage() {
               <p className="text-sm font-semibold">
                 {plan.used} {t("of")} {plan.maxTechnicians} {t("technicians")}
               </p>
-              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+              <Pill tone="sage">
                 {plan.planName} {t("plan")}
-              </span>
+              </Pill>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-muted">
               <div
@@ -237,25 +238,25 @@ export function TeamPage() {
             const role: BusinessRole = member.businessRole ?? "admin"
             const isSelf = member.id === user?.id
             return (
-              <Card key={member.id} className="gap-2 p-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-semibold">
-                      {member.name} {isSelf && <span className="text-muted-foreground">{t("(you)")}</span>}
+              <Card key={member.id} className="gap-2 p-4">
+                <div className="flex items-center gap-3">
+                  <span className="font-display flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-primary">
+                    {member.name
+                      .split(" ")
+                      .map((n) => n[0])
+                      .slice(0, 2)
+                      .join("")
+                      .toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display truncate text-[15px] font-semibold">
+                      {member.name} {isSelf && <span className="font-normal text-muted-foreground">{t("(you)")}</span>}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="truncate text-sm text-muted-foreground">
                       {member.phone || member.email}
                     </p>
                   </div>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold whitespace-nowrap ${
-                      role === "admin"
-                        ? "bg-primary/10 text-primary"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {tr(ROLE_LABEL[role])}
-                  </span>
+                  <Pill tone={role === "admin" ? "sage" : "neutral"}>{tr(ROLE_LABEL[role])}</Pill>
                 </div>
 
                 {!isSelf && (
@@ -359,7 +360,7 @@ export function TeamPage() {
                   id="techRole"
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value as BusinessRole)}
-                  className="h-11 w-full rounded-xl border border-input bg-transparent px-3 text-sm"
+                  className="h-11 w-full rounded-lg border border-border bg-card px-3 text-sm"
                 >
                   <option value="technician">{t("Technician - completes assigned jobs")}</option>
                   <option value="admin">{t("Admin - full access, same as you")}</option>

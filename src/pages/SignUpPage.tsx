@@ -224,7 +224,7 @@ export function SignUpPage() {
             <button
               type="button"
               onClick={() => setScreen("provider-wizard")}
-              className="shadow-elevated flex flex-col items-start gap-1 rounded-2xl border border-border/70 bg-card p-4 text-left transition-colors hover:border-primary/50"
+              className="flex flex-col items-start gap-1 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary/50"
             >
               <p className="font-semibold">{t("I'm a Service Provider")}</p>
               <p className="text-sm text-muted-foreground">
@@ -234,7 +234,7 @@ export function SignUpPage() {
             <button
               type="button"
               onClick={() => setScreen("owner-form")}
-              className="shadow-elevated flex flex-col items-start gap-1 rounded-2xl border border-border/70 bg-card p-4 text-left transition-colors hover:border-primary/50"
+              className="flex flex-col items-start gap-1 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary/50"
             >
               <p className="font-semibold">{t("I'm a Property Owner")}</p>
               <p className="text-sm text-muted-foreground">
