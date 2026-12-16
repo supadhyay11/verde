@@ -5,23 +5,16 @@ import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import {
   Camera,
-  CheckCircle2,
   Images,
-  X,
-  MapPin,
-  Clock,
-  Eye,
-  FileText,
   Link as LinkIcon,
   Loader2,
   Mail,
   MessageSquare,
-  Plus,
-  User as UserIcon,
 } from "lucide-react"
+import { Icon } from "@/components/olivio/Icon"
+import { Surface } from "@/components/olivio/ui"
 import { TopBar } from "@/components/TopBar"
 import { StatusBadge } from "@/components/StatusBadge"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -398,15 +391,15 @@ export function JobDetailPage() {
 
       {showCompletedView ? (
         <div className="flex flex-col gap-5 px-4 py-4">
-          <Card className="gap-3 border-l-4 border-l-success p-4">
+          <Surface className="flex flex-col gap-3 p-5">
             <div className="flex items-start justify-between">
               <div>
                 <StatusBadge status={job.status} className="mb-1" />
-                <p className="text-lg font-bold">{property?.customerName}</p>
+                <p className="font-display text-xl font-semibold">{property?.customerName}</p>
               </div>
             </div>
             <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Clock className="size-4" />{" "}
+              <Icon name="schedule" className="text-[18px]" />{" "}
               {new Date(`${job.scheduledDate}T00:00:00`).toDateString()} {t("·")}{" "}
               {job.scheduledTime}
             </p>
@@ -425,7 +418,7 @@ export function JobDetailPage() {
                   job.reportFirstViewedAt ? "text-success" : "text-muted-foreground"
                 )}
               >
-                <Eye className="size-3.5" />
+                <Icon name="visibility" className="text-[16px]" />
                 {job.reportFirstViewedAt
                   ? t("Report viewed by customer {when}", {
                       when:
@@ -442,7 +435,7 @@ export function JobDetailPage() {
               <div>
                 <p className="text-xs text-muted-foreground">{t("Service Provider")}</p>
                 <p className="flex items-center gap-1.5 font-medium">
-                  <UserIcon className="size-3.5" /> {technician?.name ?? "—"}
+                  <Icon name="person" className="text-[16px]" /> {technician?.name ?? "—"}
                 </p>
               </div>
               <div>
@@ -456,11 +449,11 @@ export function JobDetailPage() {
               <div>
                 <p className="text-xs text-muted-foreground">{t("Invoice")}</p>
                 <p className="flex items-center gap-1.5 font-medium">
-                  <FileText className="size-3.5" /> {job.invoiceRef ?? "—"}
+                  <Icon name="receipt_long" className="text-[16px]" /> {job.invoiceRef ?? "—"}
                 </p>
               </div>
             </div>
-          </Card>
+          </Surface>
 
           {job.report && (
             <Card className="gap-4 p-4">
@@ -471,7 +464,7 @@ export function JobDetailPage() {
                     whole thing to a warning state. */}
                 <div className="flex items-center gap-3 rounded-xl border border-success/30 bg-success/10 p-3">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-success text-success-foreground">
-                    <CheckCircle2 className="size-5" />
+                    <Icon name="check_circle" filled className="text-[22px]" />
                   </span>
                   <div>
                     <p className="font-display text-sm font-bold text-success">
@@ -483,7 +476,7 @@ export function JobDetailPage() {
                       </p>
                     ) : (
                       <p className="flex items-center gap-1 text-xs font-medium text-warning">
-                        <Clock className="size-3.5" />
+                        <Icon name="schedule" className="text-[16px]" />
                         {t("Wait")} {job.report.waitHours || "a few"} {t("hours before using the area.")}
                       </p>
                     )}
@@ -520,7 +513,7 @@ export function JobDetailPage() {
                         <div key={task.id} className="flex items-center justify-between gap-2 p-3">
                           <div className="flex items-center gap-2.5">
                             <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
-                              <CheckCircle2 className="size-4" />
+                              <Icon name="check" className="text-[16px]" />
                             </span>
                             <span className="text-sm font-medium">{tr(task.label)}</span>
                           </div>
@@ -663,37 +656,37 @@ export function JobDetailPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-5 px-4 py-4">
-          <div>
-            <div className="mb-1 flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-xl font-bold">{property?.customerName}</h2>
-                {property?.address && (
-                  <a
-                    href={mapsLink(property.address)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-sm text-muted-foreground underline-offset-2 hover:text-primary hover:underline"
-                  >
-                    <MapPin className="size-3.5 shrink-0" /> {property.address}
-                  </a>
-                )}
+          <Surface className="flex flex-col gap-3 p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="font-display truncate text-xl font-semibold">{property?.customerName}</h2>
+                <p className="text-sm text-muted-foreground">{tr(job.serviceType)}</p>
               </div>
               <StatusBadge status={job.status} />
             </div>
-            <p className="mt-2 text-sm text-muted-foreground">{tr(job.serviceType)}</p>
+            {property?.address && (
+              <a
+                href={mapsLink(property.address)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 text-sm text-foreground"
+              >
+                <Icon name="directions" className="text-[18px] text-primary" /> {property.address}
+              </a>
+            )}
             {editingSchedule ? (
-              <div className="mt-2 flex items-end gap-2">
+              <div className="flex flex-wrap items-end gap-2">
                 <input
                   type="date"
                   value={editDate}
                   onChange={(e) => setEditDate(e.target.value)}
-                  className="h-10 rounded-lg border border-input bg-transparent px-2 text-sm"
+                  className="h-11 rounded-lg border border-border bg-card px-2 text-sm"
                 />
                 <input
                   type="time"
                   value={editTime}
                   onChange={(e) => setEditTime(e.target.value)}
-                  className="h-10 rounded-lg border border-input bg-transparent px-2 text-sm"
+                  className="h-11 rounded-lg border border-border bg-card px-2 text-sm"
                 />
                 <Button size="sm" disabled={savingSchedule} onClick={handleSaveSchedule}>
                   {savingSchedule ? t("Saving...") : t("Save")}
@@ -708,47 +701,61 @@ export function JobDetailPage() {
                 </Button>
               </div>
             ) : (
-              <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-                <Clock className="size-4" /> {new Date(`${job.scheduledDate}T00:00:00`).toDateString()},{" "}
-                {job.scheduledTime}
+              <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Icon name="schedule" className="text-[18px]" />
+                  {new Date(`${job.scheduledDate}T00:00:00`).toLocaleDateString(locale(), {
+                    weekday: "short",
+                    month: "short",
+                    day: "numeric",
+                  })}{" "}
+                  {"\u00b7"} {job.scheduledTime} {"\u00b7"} {job.estMinutes} {t("min")}
+                </p>
                 <button
                   type="button"
                   onClick={startEditSchedule}
-                  className="ml-1 text-xs font-medium text-primary underline"
+                  className="text-sm font-semibold text-primary"
                 >
                   {t("Edit")}
                 </button>
-              </p>
+              </div>
             )}
-          </div>
-
-          <div className="flex h-36 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-            <MapPin className="size-6" />
-            <span className="ml-2 text-sm">{t("Map preview")}</span>
-          </div>
+          </Surface>
 
           <div>
-            <h3 className="mb-2 text-lg font-semibold">{t("Completed Tasks")}</h3>
-            <div className="flex flex-col gap-3">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-display text-xl font-semibold">{t("Service Checklist")}</h3>
+              <span className="text-sm font-medium text-primary tabular">
+                {t("{a} of {b} completed", { a: tasks.filter((x) => x.done).length, b: tasks.length })}
+              </span>
+            </div>
+            <div className="flex flex-col gap-2">
               {tasks.map((task) => (
-                <label
+                <button
                   key={task.id}
-                  className="flex items-center gap-3 rounded-xl border p-4"
+                  type="button"
+                  onClick={() => toggleTask(task.id)}
+                  className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-left"
                 >
-                  <Checkbox
-                    className="size-6"
-                    checked={task.done}
-                    onCheckedChange={() => toggleTask(task.id)}
-                  />
-                  <span
-                    className={cn(
-                      "text-base",
-                      task.done && "text-muted-foreground line-through"
-                    )}
-                  >
-                    {tr(task.label)}
+                  <span className="flex items-center gap-3">
+                    <span
+                      className={cn(
+                        "flex size-7 shrink-0 items-center justify-center rounded-full",
+                        task.done
+                          ? "bg-primary text-primary-foreground"
+                          : "border border-border bg-background text-muted-foreground"
+                      )}
+                    >
+                      <Icon name={task.done ? "check" : "radio_button_unchecked"} className="text-[18px]" />
+                    </span>
+                    <span className={cn("text-[15px] font-semibold", task.done && "text-muted-foreground")}>
+                      {tr(task.label)}
+                    </span>
                   </span>
-                </label>
+                  <span className={cn("text-xs font-medium whitespace-nowrap", task.done ? "text-primary" : "text-muted-foreground")}>
+                    {task.done ? t("Done") : t("Tap to finish")}
+                  </span>
+                </button>
               ))}
             </div>
 
@@ -769,9 +776,9 @@ export function JobDetailPage() {
                           key={t.id}
                           type="button"
                           onClick={() => addStandardTask(t.id, t.label)}
-                          className="flex items-center gap-1 rounded-full border border-dashed border-primary/40 px-3 py-2 text-sm font-medium text-primary"
+                          className="flex min-h-10 items-center gap-1 rounded-full border border-border bg-card px-3 text-[13px] font-semibold text-primary"
                         >
-                          <Plus className="size-3.5" /> {tr(t.label)}
+                          <Icon name="add" className="text-[16px]" /> {tr(t.label)}
                         </button>
                       ))}
                     </div>
@@ -782,23 +789,23 @@ export function JobDetailPage() {
           </div>
 
           <div>
-            <h3 className="mb-2 text-lg font-semibold">
-              {t("Documentation")}{" "}
+            <h3 className="font-display mb-3 text-xl font-semibold">
+              {t("Photos")}{" "}
               <span className="text-sm font-normal text-muted-foreground">
                 ({jobPhotos(job).length}/{MAX_JOB_PHOTOS})
               </span>
             </h3>
             <div className="grid grid-cols-3 gap-2">
               {jobPhotos(job).map((url) => (
-                <div key={url} className="relative aspect-square overflow-hidden rounded-lg border">
+                <div key={url} className="relative aspect-square overflow-hidden rounded-xl border border-border">
                   <img src={url} alt={t("Garden photo")} className="size-full object-cover" />
                   <button
                     type="button"
                     aria-label={t("Remove")}
                     onClick={() => void removeJobPhoto(currentJob.id, url)}
-                    className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-background/90 text-foreground shadow-elevated"
+                    className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-card/95 text-foreground"
                   >
-                    <X className="size-3.5" />
+                    <Icon name="close" className="text-[16px]" />
                   </button>
                 </div>
               ))}
@@ -813,15 +820,15 @@ export function JobDetailPage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-5 rounded-xl border p-4">
+          <Surface className="flex flex-col gap-5">
               <div>
-                <h3 className="mb-2.5 text-base font-semibold">{t("Garden Status")}</h3>
+                <h3 className="font-display mb-2.5 text-lg font-semibold">{t("Garden Status")}</h3>
                 <div className="flex flex-col gap-2.5">
-                  <label className="flex items-center gap-3 rounded-lg border p-3.5 text-base">
+                  <label className="flex items-center gap-3 rounded-xl border border-border bg-background p-3.5 text-[15px] has-[:checked]:border-primary has-[:checked]:bg-secondary">
                     <input
                       type="radio"
                       name="waterStatus"
-                      className="size-5"
+                      className="size-5 accent-[#247A52]"
                       checked={report.waterStatus === "ready"}
                       onChange={() =>
                         setReport((r) => ({ ...r, waterStatus: "ready" as WaterStatus }))
@@ -829,11 +836,11 @@ export function JobDetailPage() {
                     />
                     {t("Looking great, all done")}
                   </label>
-                  <label className="flex flex-wrap items-center gap-3 rounded-lg border p-3.5 text-base">
+                  <label className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-background p-3.5 text-[15px] has-[:checked]:border-primary has-[:checked]:bg-secondary">
                     <input
                       type="radio"
                       name="waterStatus"
-                      className="size-5"
+                      className="size-5 accent-[#247A52]"
                       checked={report.waterStatus === "treated"}
                       onChange={() =>
                         setReport((r) => ({ ...r, waterStatus: "treated" as WaterStatus }))
@@ -859,13 +866,13 @@ export function JobDetailPage() {
               </div>
 
               <div>
-                <h3 className="mb-2.5 text-base font-semibold">{t("Tools & Equipment")}</h3>
+                <h3 className="font-display mb-2.5 text-lg font-semibold">{t("Tools & Equipment")}</h3>
                 <div className="flex flex-col gap-2.5">
-                  <label className="flex items-center gap-3 rounded-lg border p-3.5 text-base">
+                  <label className="flex items-center gap-3 rounded-xl border border-border bg-background p-3.5 text-[15px] has-[:checked]:border-primary has-[:checked]:bg-secondary">
                     <input
                       type="radio"
                       name="equipmentStatus"
-                      className="size-5"
+                      className="size-5 accent-[#247A52]"
                       checked={report.equipmentStatus === "running"}
                       onChange={() =>
                         setReport((r) => ({
@@ -876,11 +883,11 @@ export function JobDetailPage() {
                     />
                     {t("Running smoothly")}
                   </label>
-                  <label className="flex items-center gap-3 rounded-lg border p-3.5 text-base">
+                  <label className="flex items-center gap-3 rounded-xl border border-border bg-background p-3.5 text-[15px] has-[:checked]:border-primary has-[:checked]:bg-secondary">
                     <input
                       type="radio"
                       name="equipmentStatus"
-                      className="size-5"
+                      className="size-5 accent-[#247A52]"
                       checked={report.equipmentStatus === "attention"}
                       onChange={() =>
                         setReport((r) => ({
@@ -903,17 +910,17 @@ export function JobDetailPage() {
                   )}
                 </div>
               </div>
-          </div>
+          </Surface>
 
           <div>
-            <h3 className="mb-2 text-lg font-semibold">{t("Comments")}</h3>
+            <h3 className="font-display mb-3 text-xl font-semibold">{t("Comments")}</h3>
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               onBlur={handleNotesBlur}
               placeholder={t("Anything worth noting about this visit...")}
               rows={3}
-              className="w-full rounded-xl border border-input bg-transparent p-4 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="w-full rounded-xl border border-border bg-card p-4 text-base outline-none focus-visible:border-primary"
             />
           </div>
 

@@ -671,4 +671,9 @@ export const ES: Record<string, string> = {
   "Nothing left on the schedule today.": "No queda nada en la agenda de hoy.",
   "Needs attention": "Requiere atención",
   "{n} items": "{n} elementos",
+  "Service Checklist": "Lista de servicio",
+  "{a} of {b} completed": "{a} de {b} completados",
+  "Tap to finish": "Toque para terminar",
+  "Photos": "Fotos",
+  "Customer filter": "Filtro de clientes",
 }
