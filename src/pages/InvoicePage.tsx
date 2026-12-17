@@ -3,9 +3,8 @@ import { VerdeMark } from "@/components/VerdeMark"
 import * as React from "react"
 import { useParams } from "react-router-dom"
 import { doc, getDoc } from "firebase/firestore"
-import { CheckCircle2, Landmark, Printer, Wallet } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
+import { Icon } from "@/components/olivio/Icon"
+import { Pill, Surface } from "@/components/olivio/ui"
 import { db } from "@/lib/firebase"
 import type { Invoice } from "@/types"
 
@@ -23,6 +22,7 @@ export function InvoicePage() {
   const { invoiceId } = useParams()
   const [invoice, setInvoice] = React.useState<Invoice | null | undefined>(undefined)
   const [error, setError] = React.useState<string | null>(null)
+  const [copied, setCopied] = React.useState(false)
 
   React.useEffect(() => {
     if (!invoiceId) return
@@ -84,133 +84,157 @@ export function InvoicePage() {
       )}`
     : null
 
+  const paid = invoice.status === "paid"
+  const copyZelle = () => {
+    if (!invoice.snapZelleContact) return
+    navigator.clipboard
+      ?.writeText(invoice.snapZelleContact)
+      .then(() => {
+        setCopied(true)
+        window.setTimeout(() => setCopied(false), 1800)
+      })
+      .catch(() => {})
+  }
+
   return (
-    <div className="min-h-dvh bg-muted/30 pb-10">
-      <div className="mx-auto flex max-w-lg justify-end px-4 pt-3 print:hidden"><LanguageToggle /></div>
-      <div className="bg-primary px-5 pb-14 pt-8 text-primary-foreground">
-        <div className="mx-auto flex max-w-lg items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-foreground/15">
-              {invoice.snapBusinessLogoUrl ? (
-                <img src={invoice.snapBusinessLogoUrl} alt="" className="size-full object-cover" />
-              ) : (
-                <VerdeMark className="size-6" />
-              )}
-            </span>
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-primary-foreground/70">
-                {invoice.snapBusinessName || t("Garden Service Invoice")}
-              </p>
-              <p className="text-lg font-bold">{t("Invoice")}</p>
-              {invoice.invoiceNumber != null && (
-                <p className="text-xs text-primary-foreground/70">#{invoice.invoiceNumber}</p>
-              )}
-            </div>
-          </div>
-          <span
-            className={
-              "shrink-0 rounded-full px-3 py-1 text-xs font-bold " +
-              (invoice.status === "paid" ? "bg-green-500/25 text-white" : "bg-red-500/25 text-white")
-            }
-          >
-            {invoice.status === "paid" ? "PAID" : "UNPAID"}
+    <div className="min-h-dvh bg-background pb-10">
+      <div className="mx-auto flex max-w-lg items-center justify-between gap-3 px-4 py-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-deep-forest text-white">
+            {invoice.snapBusinessLogoUrl ? (
+              <img src={invoice.snapBusinessLogoUrl} alt="" className="size-full object-cover" />
+            ) : (
+              <VerdeMark className="size-6" />
+            )}
           </span>
+          <p className="font-display truncate text-[15px] font-semibold">
+            {invoice.snapBusinessName || t("Garden Service Invoice")}
+          </p>
+        </div>
+        <div className="print:hidden">
+          <LanguageToggle />
         </div>
       </div>
 
-      <div className="mx-auto -mt-8 flex max-w-lg flex-col gap-4 px-4">
-        <div className="flex justify-end print:hidden">
-          <Button variant="outline" size="sm" onClick={() => window.print()}>
-            <Printer className="size-4" /> {t("Print")}
-          </Button>
-        </div>
-
-        <Card className="gap-1 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("Bill to")}</p>
-          <p className="text-lg font-bold">{invoice.snapCustomerName || t("Customer")}</p>
-          {invoice.snapAddress && <p className="text-sm text-muted-foreground">{invoice.snapAddress}</p>}
-        </Card>
-
-        <Card className="gap-0 overflow-hidden p-0">
-          <div className="flex items-center justify-between bg-primary px-4 py-2 text-xs font-semibold uppercase tracking-wide text-primary-foreground">
-            <span>{t("Service period")}</span>
-            <span>{t("Amount")}</span>
+      <div className="mx-auto flex max-w-lg flex-col gap-4 px-4">
+        <Surface className="flex flex-col gap-4 p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-sm text-muted-foreground">{paid ? t("Total paid") : t("Balance due")}</p>
+              <p
+                className={
+                  "font-display mt-1 text-[40px] leading-[44px] font-bold tabular " +
+                  (paid ? "text-primary" : "text-foreground")
+                }
+              >
+                {amountStr}
+              </p>
+            </div>
+            <Pill tone={paid ? "sage" : "warning"}>{paid ? t("Paid") : t("Unpaid")}</Pill>
           </div>
-          <div className="flex items-center justify-between px-4 py-3">
-            <span className="text-sm font-medium">{invoice.period}</span>
-            <span className="text-sm font-semibold">{amountStr}</span>
+          <div className="flex items-center justify-between border-t border-border pt-3 text-sm text-muted-foreground">
+            <span>{t("Invoice")}</span>
+            {invoice.invoiceNumber != null && (
+              <span className="font-mono text-foreground">#{invoice.invoiceNumber}</span>
+            )}
+          </div>
+        </Surface>
+
+        <Surface className="flex flex-col gap-1">
+          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("Bill to")}</p>
+          <p className="font-display text-lg font-semibold">{invoice.snapCustomerName || t("Customer")}</p>
+          {invoice.snapAddress && <p className="text-sm text-muted-foreground">{invoice.snapAddress}</p>}
+        </Surface>
+
+        <Surface className="flex flex-col gap-3">
+          <p className="font-display font-semibold">{t("Line items")}</p>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[15px] font-medium">{t("Service")}</p>
+              <p className="text-sm text-muted-foreground">{invoice.period}</p>
+            </div>
+            <span className="font-display font-semibold tabular">{amountStr}</span>
           </div>
           {invoice.notes && (
-            <p className="border-t px-4 py-2 text-sm text-muted-foreground">{invoice.notes}</p>
+            <p className="border-t border-border pt-3 text-sm text-muted-foreground">{invoice.notes}</p>
           )}
-        </Card>
+          <div className="flex items-center justify-between border-t border-border pt-3">
+            <span className="font-semibold">{t("Total")}</span>
+            <span className="font-display text-lg font-bold tabular">{amountStr}</span>
+          </div>
+        </Surface>
 
-        <Card
-          className={
-            "gap-1 p-4 text-center " +
-            (invoice.status === "paid" ? "border-green-500/30 bg-green-500/10" : "border-primary/30 bg-primary/5")
-          }
-        >
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {invoice.status === "paid" ? t("Total paid") : t("Balance due")}
-          </p>
-          <p className={"text-3xl font-bold " + (invoice.status === "paid" ? "text-green-600" : "text-primary")}>
-            {amountStr}
-          </p>
-        </Card>
-
-        {invoice.status === "paid" ? (
-          <Card className="gap-1 border-green-500/30 bg-green-500/10 p-4 text-center">
-            <CheckCircle2 className="mx-auto size-6 text-green-600" />
-            <p className="text-sm font-semibold text-green-700">{t("This invoice has been marked as paid.")}</p>
-            <p className="text-xs text-muted-foreground">{t("Thank you!")}</p>
-          </Card>
+        {paid ? (
+          <Surface className="flex flex-col items-center gap-1 bg-secondary text-center">
+            <Icon name="check_circle" filled className="text-[32px] text-primary" />
+            <p className="font-display font-semibold text-primary">{t("This invoice has been marked as paid.")}</p>
+            <p className="text-sm text-muted-foreground">{t("Thank you!")}</p>
+          </Surface>
         ) : (
           <>
             {(venmoLink || invoice.snapZelleContact) && (
-              <p className="px-1 text-center text-xs text-muted-foreground">
+              <p className="px-1 text-center text-sm text-muted-foreground">
                 {t("Pay however's easiest - payment is completed on your end; your provider will mark this invoice paid once it comes through.")}
               </p>
             )}
 
             {venmoLink && (
-              <Card className="gap-2 p-4">
-                <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-                  <Wallet className="size-4" /> {t("Pay with Venmo")}
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  {t("Opens Venmo with the amount and note pre-filled.")}
-                </p>
-                <p className="rounded-md bg-muted px-3 py-2 text-center text-sm font-semibold">
+              <Surface className="flex flex-col gap-3">
+                <div>
+                  <p className="font-display font-semibold">{t("Pay with Venmo")}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t("Opens Venmo with the amount and note pre-filled.")}
+                  </p>
+                </div>
+                <p className="rounded-lg bg-background px-3 py-2.5 text-center font-mono text-sm font-semibold">
                   {invoice.snapVenmoUsername}
                 </p>
-                <Button asChild className="mt-1 w-full">
-                  <a href={venmoLink}>{t("Pay")} {amountStr} {t("with Venmo")}</a>
-                </Button>
-              </Card>
+                <a
+                  href={venmoLink}
+                  className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-semibold text-primary-foreground"
+                >
+                  {t("Pay")} {amountStr} {t("with Venmo")}
+                </a>
+              </Surface>
             )}
 
             {invoice.snapZelleContact && (
-              <Card className="gap-2 p-4">
-                <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-                  <Landmark className="size-4" /> {t("Pay with Zelle")}
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  {t("Send")} {amountStr} {t("via Zelle in your banking app to:")}
-                </p>
-                <p className="rounded-md bg-muted px-3 py-2 text-center text-sm font-semibold">
-                  {invoice.snapZelleContact}
-                </p>
-              </Card>
+              <Surface className="flex flex-col gap-3">
+                <div>
+                  <p className="font-display font-semibold">{t("Pay with Zelle")}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t("Send")} {amountStr} {t("via Zelle in your banking app to:")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={copyZelle}
+                  className="flex min-h-12 items-center justify-between gap-2 rounded-lg bg-background px-3 text-left"
+                >
+                  <span className="font-mono text-sm font-semibold">{invoice.snapZelleContact}</span>
+                  <span className="flex items-center gap-1 text-xs font-semibold text-primary">
+                    <Icon name={copied ? "check" : "content_copy"} className="text-[16px]" />
+                    {copied ? t("Copied") : t("Copy")}
+                  </span>
+                </button>
+              </Surface>
             )}
 
             {!venmoLink && !invoice.snapZelleContact && (
-              <Card className="gap-1 p-4 text-center text-sm text-muted-foreground">
+              <Surface className="text-center text-sm text-muted-foreground">
                 {t("Contact")} {invoice.snapBusinessName || "your provider"} {t("to arrange payment.")}
-              </Card>
+              </Surface>
             )}
           </>
         )}
+
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="mx-auto inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-[13px] font-semibold text-primary print:hidden"
+        >
+          <Icon name="print" className="text-[18px]" /> {t("Print")}
+        </button>
 
         <p className="px-2 text-center text-xs text-muted-foreground">
           {invoice.snapBusinessName ? t("Sent by {name}", { name: invoice.snapBusinessName }) : t("Thanks for your business!")}

@@ -15,6 +15,7 @@ export default defineConfig({
       { find: '@/lib/auth-context', replacement: h('mock-auth.tsx') },
       { find: '@/lib/firebase-jobs-store', replacement: h('mock-store.tsx') },
       { find: '@/lib/firebase-auth-context', replacement: h('mock-auth.tsx') },
+      { find: /^firebase\/firestore$/, replacement: h('mock-firestore.ts') },
       { find: '@', replacement: path.resolve(import.meta.dirname, 'src') },
     ],
   },
