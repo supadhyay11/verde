@@ -1,0 +1,18 @@
+name: Enable Maps APIs (one-off)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  enable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Enable Maps JavaScript + Geocoding APIs on verde-gardener-app
+        run: |
+          gcloud services enable maps-backend.googleapis.com geocoding-backend.googleapis.com --project verde-gardener-app 2>&1 | tail -5
+          echo "== enabled now"
+          gcloud services list --enabled --project verde-gardener-app --format='value(config.name)' | grep -i "map\|geocod" || echo none
