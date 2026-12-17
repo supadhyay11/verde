@@ -19,8 +19,11 @@ const { getFirestore, FieldValue } = require("firebase-admin/firestore")
  * A business with no businessPlans doc (everything created before plans
  * existed) counts as Pro with no trial date.
  *
- * Payment is not collected yet (no card at signup). When Stripe billing is
- * switched on, it should write `plan` here from the subscription instead.
+ * Payment goes through the App Store / Google Play (native subscriptions).
+ * A store-verified purchase (via the subscription webhook, added once the
+ * store plans exist) writes these fields here: `plan`, `store` ("apple" |
+ * "google"), `subscriptionActive` (boolean) and `renewsAt` (ISO string).
+ * Clients never write them. Until then every business is on its free trial.
  */
 
 const PLANS = {
@@ -55,12 +58,27 @@ async function getPlanInfo(db, businessId) {
   ])
   const data = planSnap.exists ? planSnap.data() : null
   const key = planKey(data)
+  const trialEndsAt = data?.trialEndsAt ?? null
+  const subscribed = data?.subscriptionActive === true
+  // trial = free period running, active = paid through a store,
+  // expired = trial over and nothing paid. (Shown in the app; not yet used
+  // to lock anyone out.)
+  const status = subscribed
+    ? "active"
+    : trialEndsAt && new Date(trialEndsAt) > new Date()
+      ? "trial"
+      : trialEndsAt
+        ? "expired"
+        : "trial"
   return {
     plan: key,
     planName: PLANS[key].name,
     maxTechnicians: PLANS[key].maxTechnicians,
     used,
-    trialEndsAt: data?.trialEndsAt ?? null,
+    trialEndsAt,
+    status,
+    store: data?.store ?? null,
+    renewsAt: data?.renewsAt ?? null,
   }
 }
 

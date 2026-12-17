@@ -13,7 +13,7 @@ OUT_FONT = "src/assets/fonts/material-symbols-subset.woff2"
 OUT_TS = "src/lib/icon-codepoints.ts"
 old = {n: int(c) for n, c in re.findall(r'"([a-z0-9_]+)": (\d+)', open(OUT_TS).read())}
 existing = list(old)
-NEW = ["print", "content_copy", "lock", "visibility_off", "map", "schedule", "mail", "image", "download", "info", "help", "logout", "notifications", "key", "delete", "person", "language", "eco", "chevron_right", "send", "translate", "home", "edit"]
+NEW = ["print", "content_copy", "lock", "visibility_off", "map", "schedule", "mail", "image", "download", "info", "help", "logout", "notifications", "key", "delete", "person", "language", "eco", "chevron_right", "send", "translate", "home", "edit", "workspace_premium", "restore"]
 ICONS = sorted(set(existing) | set(NEW))
 
 font = TTFont(SRC)

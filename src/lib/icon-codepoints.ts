@@ -74,6 +74,7 @@ export const ICON_CODEPOINTS: Record<string, number> = {
  "receipt_long": 61294,
  "refresh": 58837,
  "request_quote": 61878,
+ "restore": 57998,
  "route": 60109,
  "schedule": 57746,
  "schedule_send": 59914,
@@ -94,5 +95,6 @@ export const ICON_CODEPOINTS: Record<string, number> = {
  "warning": 57346,
  "water_drop": 59288,
  "work": 59641,
+ "workspace_premium": 59311,
  "yard": 61577,
 }

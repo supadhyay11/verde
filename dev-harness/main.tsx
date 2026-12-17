@@ -20,6 +20,7 @@ import { InvoicePage } from "@/pages/InvoicePage"
 import { JobReportPage } from "@/pages/JobReportPage"
 import { SignUpPage } from "@/pages/SignUpPage"
 import { CustomerBillingPage } from "@/pages/CustomerBillingPage"
+import { PlanPage } from "@/pages/PlanPage"
 import { BillingPage } from "@/pages/BillingPage"
 import { InvoiceDetailPage } from "@/pages/InvoiceDetailPage"
 
@@ -48,6 +49,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/jobs/new" element={<AssignJobPage />} />
             <Route path="/jobs/:id" element={<JobDetailPage />} />
             <Route path="/jobs" element={<JobsListPage />} />
+            <Route path="/plan" element={<PlanPage />} />
             <Route path="/billing" element={<BillingPage />} />
             <Route path="/billing/customers/:id" element={<CustomerBillingPage />} />
             <Route path="/billing/invoices/:id" element={<InvoiceDetailPage />} />

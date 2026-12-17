@@ -232,6 +232,9 @@ export function ProfilePage() {
           <NavRow to="/team" icon="groups" label={t("Team")} />
         )}
         {isBizAdmin(user) && (
+          <NavRow to="/plan" icon="workspace_premium" label={t("Plan & subscription")} />
+        )}
+        {isBizAdmin(user) && (
           <NavRow to="/referrals" icon="eco" label={t("Refer a garden pro - you both get 3 months free")} />
         )}
         <Card className="gap-2 p-4">
