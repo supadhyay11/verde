@@ -78,6 +78,8 @@ async function getPlanInfo(db, businessId) {
     trialEndsAt,
     status,
     store: data?.store ?? null,
+    interval: data?.interval ?? null,
+    hasWebSubscription: Boolean(data?.stripeCustomerId),
     renewsAt: data?.renewsAt ?? null,
   }
 }

@@ -14,7 +14,8 @@ interface TeamPlan {
   used: number
   trialEndsAt: string | null
   status?: "trial" | "active" | "expired"
-  store?: "apple" | "google" | null
+  store?: "apple" | "google" | "stripe" | null
+  hasWebSubscription?: boolean
   renewsAt?: string | null
 }
 
@@ -57,7 +58,25 @@ export function PlanPage() {
   const status = info?.status ?? "trial"
   const left = daysLeft(info?.trialEndsAt ?? null)
 
+  async function openLink(name: "createSubscriptionCheckout" | "createBillingPortalLink", data: object, key: string) {
+    setBusy(key)
+    setMessage(null)
+    try {
+      const r = await httpsCallable<object, { url: string }>(functions, name)(data)
+      window.location.href = r.data.url
+    } catch (err) {
+      const e = err as { message?: string }
+      setBusy(null)
+      setMessage(
+        /unavailable/i.test(e.message ?? "")
+          ? t("Card payments aren't switched on yet. You can keep using Olivio during your free trial.")
+          : (e.message ?? t("Something went wrong. Please try again."))
+      )
+    }
+  }
+
   async function handleBuy(plan: PlanKey) {
+    if (!native) return openLink("createSubscriptionCheckout", { plan, interval }, plan)
     setBusy(plan)
     setMessage(null)
     const res = await buyPlan(plan, interval)
@@ -116,7 +135,7 @@ export function PlanPage() {
               {t("Renews {date}", {
                 date: new Date(info.renewsAt).toLocaleDateString(locale(), { month: "short", day: "numeric", year: "numeric" }),
               })}
-              {info.store ? ` · ${info.store === "apple" ? "App Store" : "Google Play"}` : ""}
+              {info.store ? ` · ${info.store === "apple" ? "App Store" : info.store === "google" ? "Google Play" : t("Card")}` : ""}
             </p>
           )}
           {info && (
@@ -195,13 +214,32 @@ export function PlanPage() {
                   >
                     {busy === p.key ? t("Working…") : t("Subscribe with {store}", { store: storeLabel ?? "" })}
                   </button>
-                ) : null}
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={() => handleBuy(p.key)}
+                    className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-deep-forest disabled:opacity-60"
+                  >
+                    {busy === p.key ? t("Working…") : t("Subscribe with card")}
+                  </button>
+                )}
               </div>
             )
           })}
+          {!native && info?.hasWebSubscription && (
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => openLink("createBillingPortalLink", {}, "portal")}
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-card px-5 text-sm font-semibold text-primary disabled:opacity-60"
+            >
+              {busy === "portal" ? t("Working…") : t("Manage subscription")}
+            </button>
+          )}
           {!native && (
             <p className="rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">
-              {t("Subscriptions are managed in the Olivio app on your iPhone or Android phone.")}
+              {t("Pay by card here, or subscribe in the Olivio app on your iPhone or Android phone.")}
             </p>
           )}
         </section>

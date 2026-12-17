@@ -777,4 +777,9 @@ export const ES: Record<string, string> = {
   "/ year": "/ año",
   "Save {amount}": "Ahorra {amount}",
   "Just {price} a month": "Solo {price} al mes",
+  "Card payments aren't switched on yet. You can keep using Olivio during your free trial.": "Los pagos con tarjeta aún no están activados. Puedes seguir usando Olivio durante tu prueba gratis.",
+  "Subscribe with card": "Suscribirse con tarjeta",
+  "Manage subscription": "Administrar suscripción",
+  "Pay by card here, or subscribe in the Olivio app on your iPhone or Android phone.": "Paga con tarjeta aquí, o suscríbete en la app de Olivio en tu iPhone o Android.",
+  "Card": "Tarjeta",
 }

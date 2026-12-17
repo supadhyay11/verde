@@ -80,17 +80,17 @@ exports.recordReferral = recordReferral
 // directly into their own bank account. See functions/stripe-connect.js
 // for the full setup steps (Stripe account, secrets, webhook).
 
-// // Olivio's own subscription billing - businesses paying Olivio to use
-// // the app ($19.99/month flat, first 3 months free), separate from
-// // Stripe Connect above. See functions/stripe-billing.js.
-// const {
-//   createSubscriptionCheckout,
-//   createBillingPortalLink,
-//   stripeBillingWebhook,
-// } = require("./stripe-billing")
-// exports.createSubscriptionCheckout = createSubscriptionCheckout
-// exports.createBillingPortalLink = createBillingPortalLink
-// exports.stripeBillingWebhook = stripeBillingWebhook
+// Olivio's own subscription billing for the WEB (card via Stripe Checkout).
+// Does nothing until STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET are set.
+// See functions/stripe-billing.js. (App Store / Google Play: see plans.js.)
+const {
+  createSubscriptionCheckout,
+  createBillingPortalLink,
+  stripeBillingWebhook,
+} = require("./stripe-billing")
+exports.createSubscriptionCheckout = createSubscriptionCheckout
+exports.createBillingPortalLink = createBillingPortalLink
+exports.stripeBillingWebhook = stripeBillingWebhook
 
 // One-time "Connect to QuickBooks" customer import - a business admin
 // connects once, Olivio pulls in their existing QuickBooks Online
