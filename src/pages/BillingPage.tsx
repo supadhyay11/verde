@@ -75,27 +75,38 @@ export function SendInvoiceForm({
 }: {
   property: Property
   onCancel: () => void
-  onCreated: (result: { propertyId: string; invoiceId: string; scheduled: boolean }) => void
+  onCreated: (result: { propertyId: string; invoiceId: string; scheduled: boolean; recurring?: boolean }) => void
 }) {
   const t = useT()
-  const { createInvoice } = useJobsStore()
+  const { createInvoice, setRecurringInvoice } = useJobsStore()
   const [amount, setAmount] = React.useState(
     property.monthlyRate != null ? String(property.monthlyRate) : ""
   )
+  // "month" = regular monthly service; "custom" = a one-time job.
   const [periodMode, setPeriodMode] = React.useState<"month" | "custom">("month")
+  const [repeat, setRepeat] = React.useState<"once" | "monthly">("once")
   const [monthValue, setMonthValue] = React.useState(currentMonthValue())
   const [customPeriod, setCustomPeriod] = React.useState("")
+  const [extras, setExtras] = React.useState<{ description: string; amount: string }[]>([])
   const [notes, setNotes] = React.useState("")
+  const [sendWhen, setSendWhen] = React.useState<"now" | "date">("now")
   const [scheduledDate, setScheduledDate] = React.useState(localTodayIso())
-  // Which action is in flight, if any - drives the per-button "Sending..."
-  // / "Scheduling..." label and disables both buttons while either is
-  // submitting, without needing a separate boolean per button.
-  const [submitting, setSubmitting] = React.useState<"now" | "scheduled" | null>(null)
+  const [submitting, setSubmitting] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
-  async function submit(scheduled: boolean) {
-    const numericAmount = Number(amount)
-    if (!amount.trim() || Number.isNaN(numericAmount) || numericAmount <= 0) {
+  const baseNum = Number(amount)
+  const extrasTotal = extras.reduce((sum, e) => sum + (Number(e.amount) || 0), 0)
+  const total = (Number.isFinite(baseNum) ? baseNum : 0) + extrasTotal
+  const repeats = periodMode === "month" && repeat === "monthly"
+  const startDate = sendWhen === "date" ? scheduledDate : localTodayIso()
+  const runDay = Math.min(28, Number(startDate.slice(8, 10)) || 1)
+
+  function updateExtra(i: number, patch: Partial<{ description: string; amount: string }>) {
+    setExtras((list) => list.map((e, idx) => (idx === i ? { ...e, ...patch } : e)))
+  }
+
+  async function submit() {
+    if (!amount.trim() || Number.isNaN(baseNum) || baseNum <= 0) {
       setError(t("Enter a valid amount."))
       return
     }
@@ -108,39 +119,87 @@ export function SendInvoiceForm({
       setError(t("Describe this invoice, e.g. \"One-time mulch and planting\"."))
       return
     }
-    if (scheduled && !scheduledDate) {
+    if (sendWhen === "date" && !scheduledDate) {
       setError(t("Pick a date to send this invoice."))
       return
     }
+    const cleanExtras: { description: string; amount: number }[] = []
+    for (const e of extras) {
+      if (!e.description.trim() && !e.amount.trim()) continue
+      const n = Number(e.amount)
+      if (!e.description.trim() || Number.isNaN(n) || n <= 0) {
+        setError(t("Each extra charge needs a description and an amount."))
+        return
+      }
+      cleanExtras.push({ description: e.description.trim(), amount: n })
+    }
+    const scheduled = sendWhen === "date" && scheduledDate > localTodayIso()
     setError(null)
-    setSubmitting(scheduled ? "scheduled" : "now")
+    setSubmitting(true)
     try {
       const invoiceId = await createInvoice({
         propertyId: property.id,
-        amount: numericAmount,
+        amount: baseNum + cleanExtras.reduce((s, e) => s + e.amount, 0),
         period,
         notes: notes.trim() || undefined,
+        extraCharges: cleanExtras.length > 0 ? cleanExtras : undefined,
         scheduledSendAt: scheduled ? scheduledDate : undefined,
       })
-      onCreated({ propertyId: property.id, invoiceId, scheduled })
+      if (repeats) {
+        // The first invoice is created now; the daily job makes the rest,
+        // on the same day each month. One-time charges don't repeat.
+        const d = new Date(`${startDate}T00:00:00`)
+        const next = new Date(d.getFullYear(), d.getMonth() + 1, runDay)
+        const nextRunOn = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(runDay).padStart(2, "0")}`
+        await setRecurringInvoice(property.id, {
+          amount: baseNum,
+          dayOfMonth: runDay,
+          nextRunOn,
+          ...(notes.trim() ? { notes: notes.trim() } : {}),
+        })
+      }
+      onCreated({ propertyId: property.id, invoiceId, scheduled, recurring: repeats })
     } catch (err) {
       setError(err instanceof Error ? err.message : t("Couldn't create that invoice."))
     } finally {
-      setSubmitting(null)
+      setSubmitting(false)
     }
   }
+
+  const choice = (active: boolean) =>
+    "flex-1 rounded-md border px-3 py-2 text-sm font-medium transition-colors " +
+    (active ? "border-primary bg-primary/10 text-primary" : "border-input text-muted-foreground")
 
   return (
     <Card className="gap-3 p-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold">{t("Send Invoice -")} {property.customerName}</p>
+        <p className="text-sm font-semibold">{t("Create Invoice -")} {property.customerName}</p>
         <button type="button" onClick={onCancel} aria-label={t("Close")}>
           <X className="size-4 text-muted-foreground" />
         </button>
       </div>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <div className="space-y-1.5">
-          <Label className="text-xs">{t("Amount")}</Label>
+          <Label className="text-xs">{t("What is this invoice for?")}</Label>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setPeriodMode("month")} className={choice(periodMode === "month")}>
+              {t("Monthly service")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPeriodMode("custom")
+                setRepeat("once")
+              }}
+              className={choice(periodMode === "custom")}
+            >
+              {t("One-time job")}
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label className="text-xs">{periodMode === "month" ? t("Service amount") : t("Amount")}</Label>
           <Input
             type="number"
             inputMode="decimal"
@@ -151,48 +210,77 @@ export function SendInvoiceForm({
             onChange={(e) => setAmount(e.target.value)}
           />
         </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs">{t("Billing period")}</Label>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setPeriodMode("month")}
-              className={
-                "flex-1 rounded-md border px-3 py-2 text-sm font-medium transition-colors " +
-                (periodMode === "month"
-                  ? "border-primary bg-primary/10 text-primary"
-                  : "border-input text-muted-foreground")
-              }
-            >
-              {t("Service month")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setPeriodMode("custom")}
-              className={
-                "flex-1 rounded-md border px-3 py-2 text-sm font-medium transition-colors " +
-                (periodMode === "custom"
-                  ? "border-primary bg-primary/10 text-primary"
-                  : "border-input text-muted-foreground")
-              }
-            >
-              {t("Custom / one-time")}
-            </button>
-          </div>
-          {periodMode === "month" ? (
-            <Input
-              type="month"
-              value={monthValue}
-              onChange={(e) => setMonthValue(e.target.value)}
-            />
-          ) : (
+
+        {periodMode === "month" ? (
+          <>
+            <div className="space-y-1.5">
+              <Label className="text-xs">{t("Service month")}</Label>
+              <Input type="month" value={monthValue} onChange={(e) => setMonthValue(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">{t("Repeat")}</Label>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setRepeat("once")} className={choice(repeat === "once")}>
+                  {t("Just this month")}
+                </button>
+                <button type="button" onClick={() => setRepeat("monthly")} className={choice(repeat === "monthly")}>
+                  {t("Every month")}
+                </button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="space-y-1.5">
+            <Label className="text-xs">{t("Description")}</Label>
             <Input
               placeholder={t("One-time mulch and planting")}
               value={customPeriod}
               onChange={(e) => setCustomPeriod(e.target.value)}
             />
+          </div>
+        )}
+
+        <div className="space-y-2">
+          <Label className="text-xs">{t("One-time charges (optional)")}</Label>
+          {extras.map((e, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <Input
+                className="min-w-0 flex-1"
+                placeholder={t("Mulch, plants, repair...")}
+                value={e.description}
+                onChange={(ev) => updateExtra(i, { description: ev.target.value })}
+              />
+              <Input
+                className="w-24 shrink-0"
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                placeholder="0.00"
+                value={e.amount}
+                onChange={(ev) => updateExtra(i, { amount: ev.target.value })}
+              />
+              <button
+                type="button"
+                aria-label={t("Remove charge")}
+                onClick={() => setExtras((list) => list.filter((_, idx) => idx !== i))}
+              >
+                <X className="size-4 text-muted-foreground" />
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => setExtras((list) => [...list, { description: "", amount: "" }])}
+            className="inline-flex min-h-9 items-center gap-1 text-[13px] font-semibold text-primary"
+          >
+            <Icon name="add" className="text-[18px]" /> {t("Add a one-time charge")}
+          </button>
+          {repeats && extras.length > 0 && (
+            <p className="text-xs text-muted-foreground">{t("One-time charges are only on this first invoice.")}</p>
           )}
         </div>
+
         <div className="space-y-1.5">
           <Label className="text-xs">{t("Notes (optional - shown on the PDF)")}</Label>
           <Input
@@ -201,37 +289,41 @@ export function SendInvoiceForm({
             onChange={(e) => setNotes(e.target.value)}
           />
         </div>
+
         <div className="space-y-1.5">
-          <Label className="text-xs">
-            {t("Schedule date (only used if you tap \"Schedule\" below)")}
-          </Label>
-          <Input
-            type="date"
-            min={localTodayIso()}
-            value={scheduledDate}
-            onChange={(e) => setScheduledDate(e.target.value)}
-          />
+          <Label className="text-xs">{repeats ? t("First invoice") : t("Send")}</Label>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setSendWhen("now")} className={choice(sendWhen === "now")}>
+              {t("Now")}
+            </button>
+            <button type="button" onClick={() => setSendWhen("date")} className={choice(sendWhen === "date")}>
+              {t("On a date")}
+            </button>
+          </div>
+          {sendWhen === "date" && (
+            <Input type="date" min={localTodayIso()} value={scheduledDate} onChange={(e) => setScheduledDate(e.target.value)} />
+          )}
+          {repeats && (
+            <p className="text-xs text-muted-foreground">
+              {t("Then a new invoice goes out automatically on day {n} of every month. You can stop it any time.", { n: runDay })}
+            </p>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between border-t border-border pt-3">
+          <span className="text-sm font-semibold">{t("Total")}</span>
+          <span className="font-display text-lg font-bold tabular">{money(total)}</span>
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            disabled={submitting !== null}
-            onClick={() => submit(false)}
-            className="flex-1"
-          >
-            {submitting === "now" ? t("Sending...") : t("Send Now")}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={submitting !== null}
-            onClick={() => submit(true)}
-            className="flex-1"
-          >
-            {submitting === "scheduled" ? t("Scheduling...") : "Schedule"}
-          </Button>
-        </div>
+        <Button type="button" disabled={submitting} onClick={submit}>
+          {submitting
+            ? t("Working...")
+            : repeats
+              ? t("Start monthly invoices")
+              : sendWhen === "date"
+                ? t("Schedule invoice")
+                : t("Create & send")}
+        </Button>
       </div>
     </Card>
   )

@@ -179,6 +179,18 @@ export interface Property {
   /** What this customer is billed per month - used to pre-fill the
    * amount when the provider sends them an invoice. */
   monthlyRate?: number
+  /** A repeating monthly invoice set up from Billing > Create Invoice. A
+   * daily Cloud Function creates the invoice on nextRunOn and moves
+   * nextRunOn forward one month. While set, the older "bill monthlyRate on
+   * the 1st" job skips this customer so nobody is billed twice. */
+  recurringInvoice?: {
+    amount: number
+    /** Day of the month, 1-28 (so it exists every month). */
+    dayOfMonth: number
+    /** Next "YYYY-MM-DD" an invoice is created. */
+    nextRunOn: string
+    notes?: string
+  }
   /** Whether this customer has agreed to receive automated text updates
    * (service-completed notices, invoice texts) from the business's Quo
    * number - captured as a checkbox alongside their phone number when a
@@ -323,6 +335,11 @@ export interface Invoice {
    * string, same convention as ServiceJob.scheduledDate. Left unset for
    * an invoice that sends immediately on creation (the normal case). */
   scheduledSendAt?: string
+  /** Extra one-time charges on top of the regular service amount (e.g.
+   * "Mulch - $85"). `amount` is always the grand total, service + extras,
+   * so every payment/total calculation stays correct without knowing about
+   * them; the service line is amount minus these. */
+  extraCharges?: { description: string; amount: number }[]
   /** Set by the Cloud Function the moment the PDF invoice email actually
    * goes out - either immediately on creation, or later by the daily
    * scheduled-invoice sender once scheduledSendAt arrives. Undefined

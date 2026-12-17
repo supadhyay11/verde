@@ -6,6 +6,7 @@ import { doc, getDoc } from "firebase/firestore"
 import { Icon } from "@/components/olivio/Icon"
 import { Pill, Surface } from "@/components/olivio/ui"
 import { db } from "@/lib/firebase"
+import { money } from "@/lib/invoice-view"
 import type { Invoice } from "@/types"
 
 // Public, unauthenticated page: anyone with the link (sent via the
@@ -153,8 +154,16 @@ export function InvoicePage() {
               <p className="text-[15px] font-medium">{t("Service")}</p>
               <p className="text-sm text-muted-foreground">{invoice.period}</p>
             </div>
-            <span className="font-display font-semibold tabular">{amountStr}</span>
+            <span className="font-display font-semibold tabular">
+              {money((invoice.amount ?? 0) - (invoice.extraCharges ?? []).reduce((a, e) => a + e.amount, 0))}
+            </span>
           </div>
+          {(invoice.extraCharges ?? []).map((e, i) => (
+            <div key={i} className="flex items-center justify-between gap-3">
+              <p className="min-w-0 text-[15px] font-medium">{e.description}</p>
+              <span className="font-display font-semibold tabular">{money(e.amount)}</span>
+            </div>
+          ))}
           {invoice.notes && (
             <p className="border-t border-border pt-3 text-sm text-muted-foreground">{invoice.notes}</p>
           )}

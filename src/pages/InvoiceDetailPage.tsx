@@ -122,9 +122,22 @@ export function InvoiceDetailPage() {
                 <p className="text-[15px] leading-5 font-semibold">{invoice.period}</p>
                 {invoice.notes && <p className="mt-0.5 text-sm text-muted-foreground">{invoice.notes}</p>}
               </div>
-              <p className="font-display text-[15px] font-semibold tabular">{money(invoice.amount)}</p>
+              <p className="font-display text-[15px] font-semibold tabular">
+                {money(invoice.amount - (invoice.extraCharges ?? []).reduce((a, e) => a + e.amount, 0))}
+              </p>
             </div>
           </div>
+          {(invoice.extraCharges ?? []).map((e, i) => (
+            <div key={i} className="flex flex-col gap-1">
+              <span className="flex items-center gap-1 text-[13px] font-medium text-primary">
+                <Icon name="add" className="text-[15px]" /> {t("One-time charge")}
+              </span>
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-[15px] leading-5 font-semibold">{e.description}</p>
+                <p className="font-display text-[15px] font-semibold tabular">{money(e.amount)}</p>
+              </div>
+            </div>
+          ))}
           <div className="flex items-center justify-between border-t border-border pt-3">
             <span className="font-display text-[17px] font-semibold">{t("Total")}</span>
             <span className="font-display text-xl font-bold tabular">{money(invoice.amount)}</span>

@@ -42,6 +42,10 @@ function escapeHtml(value) {
   })[c])
 }
 
+function formatMoney(n) {
+  return Number(n || 0).toLocaleString("en-US", { style: "currency", currency: "USD" })
+}
+
 function currentPeriodLabel(date) {
   return date.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
 }
@@ -218,7 +222,28 @@ async function buildInvoicePdf(invoice) {
     doc.font("Helvetica-Bold")
     doc.text(amountStr, PAGE_LEFT, rowY, { width: PAGE_WIDTH - 10, align: "right" })
 
-    y = y + 22 + 32 + 16
+    y = y + 22 + 32
+    // One-time extras ("Mulch - $85") each get their own row under the service line.
+    const extras = Array.isArray(invoice.extraCharges) ? invoice.extraCharges : []
+    if (extras.length > 0) {
+      const extrasSum = extras.reduce((sum, e) => sum + (Number(e.amount) || 0), 0)
+      // The service row above shows the service part only, not the grand total.
+      doc.rect(PAGE_LEFT, y - 32, PAGE_WIDTH, 32).fill("#f7f9fb")
+      doc.fillColor(DARK).font("Helvetica").fontSize(9.5)
+      doc.text(invoice.period || "", PAGE_LEFT + 10, rowY)
+      doc.text(description, PAGE_LEFT + 260, rowY, { width: 190 })
+      doc.font("Helvetica-Bold")
+      doc.text(formatMoney((Number(invoice.amount) || 0) - extrasSum), PAGE_LEFT, rowY, { width: PAGE_WIDTH - 10, align: "right" })
+      for (const e of extras) {
+        doc.fillColor(DARK).font("Helvetica").fontSize(9.5)
+        doc.text("One-time charge", PAGE_LEFT + 10, y + 6)
+        doc.text(String(e.description || ""), PAGE_LEFT + 260, y + 6, { width: 190 })
+        doc.font("Helvetica-Bold")
+        doc.text(formatMoney(Number(e.amount) || 0), PAGE_LEFT, y + 6, { width: PAGE_WIDTH - 10, align: "right" })
+        y += 24
+      }
+    }
+    y += 16
     doc.moveTo(PAGE_LEFT, y).lineTo(PAGE_RIGHT, y).lineWidth(0.75).strokeColor(LINE).stroke()
     y += 24
 
@@ -476,6 +501,8 @@ exports.autoGenerateMonthlyInvoices = onSchedule(
 
     for (const propDoc of propertiesSnap.docs) {
       const property = propDoc.data()
+      // Customers on a repeating invoice are billed by generateRecurringInvoices.
+      if (property.recurringInvoice) continue
 
       const existing = await db
         .collection("invoices")
@@ -524,6 +551,73 @@ exports.autoGenerateMonthlyInvoices = onSchedule(
         snapZelleContact: business.zelleContact ?? null,
         snapBusinessLogoUrl: business.logoUrl ?? null,
       })
+    }
+  }
+)
+
+/**
+ * Daily: creates the next invoice for every customer who has a repeating
+ * monthly invoice set up (property.recurringInvoice) and whose nextRunOn
+ * date has arrived, then moves nextRunOn forward one month. The advance
+ * happens in a transaction together with the invoice number, so a retried
+ * run can't bill the same month twice. Creating the invoice doc is what
+ * triggers the email, same as every other invoice.
+ */
+exports.generateRecurringInvoices = onSchedule(
+  { schedule: "30 6 * * *", timeZone: "America/Los_Angeles" },
+  async () => {
+    const db = getFirestore()
+    const today = todayIsoPacific()
+    const dueSnap = await db.collection("properties").where("recurringInvoice.nextRunOn", "<=", today).get()
+
+    for (const propDoc of dueSnap.docs) {
+      try {
+        const propRef = propDoc.ref
+        await db.runTransaction(async (tx) => {
+          const propSnap = await tx.get(propRef)
+          const property = propSnap.data() || {}
+          const rule = property.recurringInvoice
+          if (!rule || !rule.nextRunOn || rule.nextRunOn > today) return
+          const businessRef = db.collection("businesses").doc(property.businessId)
+          const businessSnap = await tx.get(businessRef)
+          const business = businessSnap.data() || {}
+          const invoiceNumber = business.nextInvoiceNumber ?? 1000
+
+          const runDate = new Date(`${rule.nextRunOn}T00:00:00Z`)
+          const period = currentPeriodLabel(runDate)
+          const day = Math.min(28, Number(rule.dayOfMonth) || 1)
+          const next = new Date(Date.UTC(runDate.getUTCFullYear(), runDate.getUTCMonth() + 1, day))
+          const nextRunOn = next.toISOString().slice(0, 10)
+
+          tx.update(businessRef, { nextInvoiceNumber: invoiceNumber + 1 })
+          tx.update(propRef, { "recurringInvoice.nextRunOn": nextRunOn })
+          tx.set(db.collection("invoices").doc(), {
+            businessId: property.businessId,
+            propertyId: propDoc.id,
+            ownerId: property.ownerId ?? null,
+            invoiceNumber,
+            amount: rule.amount,
+            period,
+            status: "unpaid",
+            createdAt: new Date().toISOString(),
+            notes: rule.notes || "Monthly invoice",
+            snapCustomerName: property.customerName ?? null,
+            snapLanguage: property.language ?? "en",
+            snapCustomerEmail: property.email ?? null,
+            snapCustomerPhone: property.phone ?? null,
+            snapSmsConsent: property.smsConsent ?? false,
+            snapAddress: property.address ?? null,
+            snapBusinessName: business.name ?? null,
+            snapBusinessPhone: business.phone ?? null,
+            snapBusinessAddress: business.address ?? null,
+            snapVenmoUsername: business.venmoUsername ?? null,
+            snapZelleContact: business.zelleContact ?? null,
+            snapBusinessLogoUrl: business.logoUrl ?? null,
+          })
+        })
+      } catch (err) {
+        console.error(`Failed recurring invoice for property ${propDoc.id}`, err)
+      }
     }
   }
 )

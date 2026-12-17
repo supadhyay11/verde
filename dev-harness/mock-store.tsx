@@ -10,7 +10,7 @@ const value = {
   uploadBusinessLogo: async () => "", addMessage: asyncNoop, uploadChatPhoto: asyncNoop, markThreadRead: asyncNoop,
   getProperty: (id: string | null | undefined) => properties.find((p) => p.id === id),
   getUser: (id: string | null | undefined) => (id === "u1" ? user : id === "u2" ? value.businessUsers[1] : undefined),
-  createInvoice: async () => "i-new", updateInvoice: asyncNoop, markInvoicePaid: asyncNoop, deleteInvoice: asyncNoop,
+  createInvoice: async () => "i-new", updateInvoice: asyncNoop, setRecurringInvoice: asyncNoop, markInvoicePaid: asyncNoop, deleteInvoice: asyncNoop,
   deleteJob: asyncNoop, updateCustomerSentiment: asyncNoop, updateBusiness: asyncNoop,
 }
 export function JobsStoreProvider({ children }: { children: React.ReactNode }) {

@@ -10,8 +10,9 @@ initializeApp()
 // functions/invoices.js for the full explanation of what's automated
 // (email) and what isn't (text, which still requires a paid SMS provider
 // this app doesn't use).
-const { onInvoiceCreatedSendEmail, autoGenerateMonthlyInvoices, sendScheduledInvoices } = require("./invoices")
+const { onInvoiceCreatedSendEmail, autoGenerateMonthlyInvoices, sendScheduledInvoices, generateRecurringInvoices } = require("./invoices")
 exports.onInvoiceCreatedSendEmail = onInvoiceCreatedSendEmail
+exports.generateRecurringInvoices = generateRecurringInvoices
 exports.autoGenerateMonthlyInvoices = autoGenerateMonthlyInvoices
 exports.sendScheduledInvoices = sendScheduledInvoices
 

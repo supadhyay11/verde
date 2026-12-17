@@ -13,7 +13,7 @@ import { useJobsStore } from "@/lib/jobs-store"
 export function CustomerBillingPage() {
   const t = useT()
   const { id } = useParams()
-  const { getProperty, invoices } = useJobsStore()
+  const { getProperty, invoices, setRecurringInvoice } = useJobsStore()
   const property = id ? getProperty(id) : undefined
   const [showSend, setShowSend] = React.useState(false)
   const [editingId, setEditingId] = React.useState<string | null>(null)
@@ -67,7 +67,7 @@ export function CustomerBillingPage() {
           </div>
           <div className="flex gap-2">
             <PillButton icon="send" onClick={() => setShowSend(true)}>
-              {t("Send Invoice")}
+              {t("Create Invoice")}
             </PillButton>
             <Link
               to={`/customers/${property.id}`}
@@ -91,6 +91,41 @@ export function CustomerBillingPage() {
           </Surface>
         </div>
 
+        {property.recurringInvoice && (
+          <Surface className="flex items-center justify-between gap-3 p-4">
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
+                <Icon name="autorenew" className="text-[20px]" />
+              </span>
+              <div>
+                <p className="text-[15px] font-semibold">
+                  {t("{amount} every month", { amount: money(property.recurringInvoice.amount) })}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {t("Next invoice {date}", {
+                    date: new Date(`${property.recurringInvoice.nextRunOn}T00:00:00`).toLocaleDateString(locale(), {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    }),
+                  })}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="text-[13px] font-semibold text-destructive"
+              onClick={() => {
+                if (window.confirm(t("Stop the monthly invoices for this customer? Invoices already created stay as they are."))) {
+                  void setRecurringInvoice(property.id, null)
+                }
+              }}
+            >
+              {t("Stop")}
+            </button>
+          </Surface>
+        )}
+
         {note && (
           <div className="flex items-center gap-2 rounded-lg border border-border bg-secondary p-3 text-sm font-medium text-secondary-foreground">
             <Icon name="check_circle" filled className="text-[18px]" /> {note}
@@ -101,10 +136,12 @@ export function CustomerBillingPage() {
           <SendInvoiceForm
             property={property}
             onCancel={() => setShowSend(false)}
-            onCreated={({ scheduled: wasScheduled }) => {
+            onCreated={({ scheduled: wasScheduled, recurring }) => {
               setShowSend(false)
               setNote(
-                wasScheduled
+                recurring
+                  ? t("Monthly invoices are on. The first one is created.")
+                  : wasScheduled
                   ? t("Invoice created - it'll email as a PDF automatically on the date you chose.")
                   : t("Invoice created and emailed as a PDF.")
               )

@@ -50,6 +50,8 @@ interface CreateInvoiceInput {
   amount: number
   period: string
   notes?: string
+  /** One-time extras added on top; `amount` must already include them. */
+  extraCharges?: { description: string; amount: number }[]
   /** Optional future "YYYY-MM-DD" date - when set, the PDF invoice email
    * doesn't go out immediately; the daily sendScheduledInvoices Cloud
    * Function sends it once that date arrives. */
@@ -90,6 +92,8 @@ interface JobsStoreValue {
   getUser: (id: string | null | undefined) => AppUser | undefined
   createInvoice: (input: CreateInvoiceInput) => Promise<string>
   updateInvoice: (invoiceId: string, patch: UpdateInvoiceInput) => Promise<void>
+  /** Turn a monthly repeating invoice on for a customer, or off with null. */
+  setRecurringInvoice: (propertyId: string, rule: Property["recurringInvoice"] | null) => Promise<void>
   markInvoicePaid: (invoiceId: string, paid: boolean) => Promise<void>
   deleteInvoice: (invoiceId: string) => Promise<void>
   /** Admin-only in the UI (firestore.rules allow a business admin to delete). */
@@ -504,6 +508,7 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
           status: "unpaid" as const,
           createdAt: new Date().toISOString(),
           scheduledSendAt: input.scheduledSendAt || undefined,
+          extraCharges: input.extraCharges && input.extraCharges.length > 0 ? input.extraCharges : undefined,
           sentByUid: user?.id ?? null,
           sentByName: user?.name ?? null,
           snapCustomerName: property.customerName,
@@ -548,6 +553,13 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
           scheduledSendAt: patch.scheduledSendAt || undefined,
         })
       )
+    },
+    []
+  )
+
+  const setRecurringInvoice = React.useCallback(
+    async (propertyId: string, rule: Property["recurringInvoice"] | null) => {
+      await updateDoc(doc(db, "properties", propertyId), { recurringInvoice: rule ?? deleteField() })
     },
     []
   )
@@ -624,6 +636,7 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
       getUser,
       createInvoice,
       updateInvoice,
+      setRecurringInvoice,
       markInvoicePaid,
       deleteInvoice,
       deleteJob,
@@ -653,6 +666,7 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
       getUser,
       createInvoice,
       updateInvoice,
+      setRecurringInvoice,
       markInvoicePaid,
       deleteInvoice,
       deleteJob,
