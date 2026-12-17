@@ -11,11 +11,12 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@v2
-      - name: Let Firebase Storage rules read the users collection
+      - name: Check who has access
         run: |
-          set -euo pipefail
           P=$(gcloud projects describe verde-gardener-app --format='value(projectNumber)')
-          gcloud projects add-iam-policy-binding verde-gardener-app \
-            --member="serviceAccount:service-$P@gcp-sa-firebasestorage.iam.gserviceaccount.com" \
-            --role="roles/firebaserules.firestoreServiceAgent" --condition=None --quiet >/dev/null
-          echo "Granted."
+          gcloud projects get-iam-policy verde-gardener-app --format=json | python3 -c "
+          import json,sys
+          for b in json.load(sys.stdin)['bindings']:
+              for m in b['members']:
+                  if 'gcp-sa-firebasestorage' in m or 'firebase-adminsdk' in m: print(b['role'], m)
+          " || echo "cannot read policy"
