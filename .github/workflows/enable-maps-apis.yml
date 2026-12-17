@@ -13,6 +13,7 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v2
       - name: Enable Maps JavaScript + Geocoding APIs on verde-gardener-app
         run: |
-          gcloud services enable maps-backend.googleapis.com geocoding-backend.googleapis.com --project verde-gardener-app 2>&1 | tail -5
-          echo "== enabled now"
-          gcloud services list --enabled --project verde-gardener-app --format='value(config.name)' | grep -i "map\|geocod" || echo none
+          set +e
+          gcloud services enable maps-backend.googleapis.com geocoding-backend.googleapis.com --project verde-gardener-app > /tmp/o.txt 2>&1
+          echo "exit=$?"; cat /tmp/o.txt | head -15
+          echo "== list"; gcloud services list --enabled --project verde-gardener-app --format='value(config.name)' > /tmp/l.txt 2>&1; echo "exit=$?"; wc -l < /tmp/l.txt; grep -i "map\|geocod\|ERROR" /tmp/l.txt | head -5
