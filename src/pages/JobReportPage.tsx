@@ -1,4 +1,4 @@
-import { jobPhotos } from "@/lib/photos"
+import { reportPhotos } from "@/lib/photos"
 import { BilingualNote, pickText } from "@/lib/i18n/text"
 import { LanguageToggle, useI18n, useT, tr, locale } from "@/lib/i18n"
 import { VerdeMark } from "@/components/VerdeMark"
@@ -22,7 +22,7 @@ import type { ServiceJob } from "@/types"
 // the (unguessable) link to.
 export function JobReportPage() {
   const t = useT()
-  const { lang, setLang } = useI18n()
+  const { setLang } = useI18n()
   const { jobId } = useParams()
   const [job, setJob] = React.useState<ServiceJob | null | undefined>(undefined)
   const [error, setError] = React.useState<string | null>(null)
@@ -89,6 +89,14 @@ export function JobReportPage() {
     )
   }
 
+  return <JobReportView job={job} />
+}
+
+/** The customer-facing report. Used by the public /report/:id page and, with
+ * preview=true, by the gardener's "how your customer sees this" preview. */
+export function JobReportView({ job, preview = false }: { job: ServiceJob; preview?: boolean }) {
+  const t = useT()
+  const { lang } = useI18n()
   // job.scheduledDate is a plain "YYYY-MM-DD" string. `new Date(str)`
   // parses that as UTC midnight, which in any timezone behind UTC
   // (all of the US) displays as the previous evening - a service done
@@ -103,11 +111,14 @@ export function JobReportPage() {
 
   const isReady = job.report?.waterStatus === "ready"
 
-  const photos = jobPhotos(job)
+  const photos = reportPhotos(job)
+  const beforeAfter = photos.filter((p) => p.tag === "before" || p.tag === "after")
+  const issues = photos.filter((p) => p.tag === "issue")
+  const others = photos.filter((p) => !p.tag)
   const doneTasks = job.tasks.filter((x) => x.done)
 
   return (
-    <div className="min-h-dvh bg-background pb-10">
+    <div className={(preview ? "" : "min-h-dvh ") + "bg-background pb-10"}>
       <div className="mx-auto flex max-w-lg flex-col gap-4 px-4 pt-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
@@ -121,7 +132,7 @@ export function JobReportPage() {
               </p>
             </div>
           </div>
-          <LanguageToggle />
+          {!preview && <LanguageToggle />}
         </div>
 
         <Surface className="flex flex-col gap-4 p-5">
@@ -149,20 +160,23 @@ export function JobReportPage() {
             </p>
           )}
 
-          {photos.length > 0 && (
-            <div className={photos.length === 1 ? "" : "grid grid-cols-2 gap-2"}>
-              {photos.map((url) => (
-                <a key={url} href={url} target="_blank" rel="noreferrer">
-                  <img
-                    src={url}
-                    alt={t("Garden photo")}
-                    className={
-                      photos.length === 1
-                        ? "aspect-video w-full rounded-xl object-cover"
-                        : "aspect-square w-full rounded-xl object-cover"
-                    }
-                  />
-                </a>
+          {others.length > 0 && (
+            <div className={others.length === 1 ? "" : "grid grid-cols-2 gap-2"}>
+              {others.map((p) => (
+                <figure key={p.url} className="flex flex-col gap-1">
+                  <a href={p.url} target="_blank" rel="noreferrer">
+                    <img
+                      src={p.url}
+                      alt={p.caption || t("Garden photo")}
+                      className={
+                        others.length === 1
+                          ? "aspect-video w-full rounded-xl object-cover"
+                          : "aspect-square w-full rounded-xl object-cover"
+                      }
+                    />
+                  </a>
+                  {p.caption && <figcaption className="text-xs text-muted-foreground">{p.caption}</figcaption>}
+                </figure>
               ))}
             </div>
           )}
@@ -182,6 +196,42 @@ export function JobReportPage() {
             )}
           </div>
         </Surface>
+
+        {beforeAfter.length > 0 && (
+          <Surface className="flex flex-col gap-3">
+            <h3 className="font-display text-lg font-semibold">{t("Before & After")}</h3>
+            <div className="grid grid-cols-2 gap-2">
+              {beforeAfter.map((p) => (
+                <figure key={p.url} className="flex flex-col gap-1">
+                  <a href={p.url} target="_blank" rel="noreferrer">
+                    <img src={p.url} alt={p.caption || ""} className="aspect-[4/5] w-full rounded-xl object-cover" />
+                  </a>
+                  <figcaption className="text-xs text-muted-foreground">
+                    <span className="font-semibold text-foreground">{p.tag === "before" ? t("Before") : t("After")}</span>
+                    {p.caption ? ` \u00b7 ${p.caption}` : ""}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </Surface>
+        )}
+
+        {issues.length > 0 && (
+          <Surface className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-lg font-semibold">{t("Recommendation")}</h3>
+              <Pill tone="warning">{t("Needs attention")}</Pill>
+            </div>
+            {issues.map((p) => (
+              <div key={p.url} className="flex gap-3">
+                <a href={p.url} target="_blank" rel="noreferrer" className="shrink-0">
+                  <img src={p.url} alt={p.caption || ""} className="size-20 rounded-xl object-cover" />
+                </a>
+                <p className="text-sm text-muted-foreground">{p.caption || t("We noticed something worth a look on this visit.")}</p>
+              </div>
+            ))}
+          </Surface>
+        )}
 
         {job.report && (
           <Surface className="flex flex-col gap-4">
@@ -212,7 +262,7 @@ export function JobReportPage() {
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">\u2014</p>
+                <p className="text-sm text-muted-foreground">—</p>
               )}
             </div>
             <div>

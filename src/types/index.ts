@@ -264,6 +264,10 @@ export interface ServiceJob {
   photoUrl?: string
   /** Up to 5 photos for the visit (see lib/photos.ts). photoUrl mirrors the first. */
   photoUrls?: string[]
+  /** Per-photo details the gardener sets: what the photo shows (before / after /
+   * an issue), a caption, and whether it appears on the customer's report.
+   * Keyed by photo URL; photos with no entry are plain, shown on the report. */
+  photoNotes?: { url: string; tag?: "before" | "after" | "issue"; caption?: string; hidden?: boolean }[]
   /** @deprecated kept for jobs completed before the single-photo change */
   beforePhotoUrl?: string
   /** @deprecated kept for jobs completed before the single-photo change */

@@ -1,13 +1,12 @@
 import { MAX_JOB_PHOTOS, jobPhotos } from "@/lib/photos"
+import { JobPhotos } from "@/components/JobPhotos"
+import { JobReportView } from "@/pages/JobReportPage"
 import { BilingualNote, pickText } from "@/lib/i18n/text"
 import { useI18n, useT, tr, locale, trIn } from "@/lib/i18n"
 import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import {
-  Camera,
-  Images,
   Link as LinkIcon,
-  Loader2,
   Mail,
   MessageSquare,
 } from "lucide-react"
@@ -46,83 +45,6 @@ const DEFAULT_REPORT: ServiceReport = {
   attentionNotes: "",
 }
 
-function PhotoSlot({
-  label,
-  uploading,
-  onPick,
-  max = 1,
-}: {
-  label: string
-  uploading: boolean
-  onPick: (files: File[]) => void
-  /** How many more photos can be added right now. */
-  max?: number
-}) {
-  const t = useT()
-  const cameraRef = React.useRef<HTMLInputElement>(null)
-  const galleryRef = React.useRef<HTMLInputElement>(null)
-
-  function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files ?? []).slice(0, max)
-    if (files.length) onPick(files)
-    e.target.value = ""
-  }
-
-  return (
-    <div>
-      <input
-        ref={cameraRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="hidden"
-        onChange={handleFile}
-      />
-      <input
-        ref={galleryRef}
-        type="file"
-        accept="image/*"
-        multiple={max > 1}
-        className="hidden"
-        onChange={handleFile}
-      />
-
-      {/* Tapping the square opens the camera directly - that's the common
-          case in the field. The small gallery button in the corner is the
-          exception for picking an existing photo. */}
-      <button
-        type="button"
-        onClick={() => cameraRef.current?.click()}
-        disabled={uploading}
-        className={cn(
-          "relative flex aspect-square w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-lg border-2 border-dashed border-accent bg-accent/40 text-primary"
-        )}
-      >
-        {uploading ? (
-          <Loader2 className="size-6 animate-spin" />
-        ) : (
-          <>
-            <Camera className="size-6" />
-            <span className="text-xs font-medium">{label}</span>
-          </>
-        )}
-
-        <span
-          role="button"
-          aria-label={t("Choose from gallery")}
-          onClick={(e) => {
-            e.stopPropagation()
-            if (!uploading) galleryRef.current?.click()
-          }}
-          className="absolute right-1.5 bottom-1.5 flex size-8 items-center justify-center rounded-full bg-background text-foreground shadow-elevated"
-        >
-          <Images className="size-4" />
-        </span>
-      </button>
-    </div>
-  )
-}
-
 export function JobDetailPage() {
   const t = useT()
   const { lang } = useI18n()
@@ -139,6 +61,7 @@ export function JobDetailPage() {
   const [notes, setNotes] = React.useState(job?.notes ?? "")
   const [uploading, setUploading] = React.useState(false)
   const [completing, setCompleting] = React.useState(false)
+  const [previewingReport, setPreviewingReport] = React.useState(false)
   const [completeError, setCompleteError] = React.useState<string | null>(null)
   const [editingSchedule, setEditingSchedule] = React.useState(false)
   const [editDate, setEditDate] = React.useState("")
@@ -788,37 +711,13 @@ export function JobDetailPage() {
             </div>
           </div>
 
-          <div>
-            <h3 className="font-display mb-3 text-xl font-semibold">
-              {t("Photos")}{" "}
-              <span className="text-sm font-normal text-muted-foreground">
-                ({jobPhotos(job).length}/{MAX_JOB_PHOTOS})
-              </span>
-            </h3>
-            <div className="grid grid-cols-3 gap-2">
-              {jobPhotos(job).map((url) => (
-                <div key={url} className="relative aspect-square overflow-hidden rounded-xl border border-border">
-                  <img src={url} alt={t("Garden photo")} className="size-full object-cover" />
-                  <button
-                    type="button"
-                    aria-label={t("Remove")}
-                    onClick={() => void removeJobPhoto(currentJob.id, url)}
-                    className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-card/95 text-foreground"
-                  >
-                    <Icon name="close" className="text-[16px]" />
-                  </button>
-                </div>
-              ))}
-              {jobPhotos(job).length < MAX_JOB_PHOTOS && (
-                <PhotoSlot
-                  label={t("Add photo")}
-                  uploading={uploading}
-                  onPick={handlePhotoPick}
-                  max={MAX_JOB_PHOTOS - jobPhotos(job).length}
-                />
-              )}
-            </div>
-          </div>
+          <JobPhotos
+            job={job}
+            uploading={uploading}
+            onPick={handlePhotoPick}
+            onRemove={(url) => void removeJobPhoto(currentJob.id, url)}
+            onChange={(photoNotes) => void updateJob(currentJob.id, { photoNotes })}
+          />
 
           <Surface className="flex flex-col gap-5">
               <div>
@@ -930,6 +829,15 @@ export function JobDetailPage() {
 
           <Button
             size="lg"
+            variant="outline"
+            className="h-12 w-full text-base"
+            onClick={() => setPreviewingReport(true)}
+          >
+            <Icon name="visibility" className="text-[20px]" /> {t("Preview what your customer sees")}
+          </Button>
+
+          <Button
+            size="lg"
             className="h-14 w-full text-base"
             disabled={completing}
             onMouseDown={() => {
@@ -939,6 +847,43 @@ export function JobDetailPage() {
           >
             {completing ? t("Completing...") : t("Complete & Send Report")}
           </Button>
+        </div>
+      )}
+      {previewingReport && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-background">
+          <div className="flex items-center justify-between border-b border-border px-4 py-3">
+            <div>
+              <p className="font-display text-[17px] leading-5 font-semibold">{t("Customer preview")}</p>
+              <p className="text-xs text-muted-foreground">{t("This is how the report looks to {name}.", { name: property?.customerName ?? t("your customer") })}</p>
+            </div>
+            <button type="button" aria-label={t("Close")} onClick={() => setPreviewingReport(false)}>
+              <Icon name="close" className="text-[22px] text-muted-foreground" />
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <JobReportView
+              preview
+              job={{
+                ...currentJob,
+                status: "completed",
+                completedAt: new Date().toISOString(),
+                tasks,
+                report,
+                notes: notes.trim() || undefined,
+                reportCustomerName: property?.customerName ?? "",
+                reportAddress: property?.address ?? "",
+                reportBusinessName: business?.name ?? "",
+                reportBusinessPhone: business?.phone ?? "",
+                reportTechnicianName: user?.name ?? technician?.name ?? "",
+                reportLanguage: property?.language ?? "en",
+              }}
+            />
+          </div>
+          <div className="border-t border-border bg-card p-4">
+            <Button className="h-12 w-full" onClick={() => setPreviewingReport(false)}>
+              {t("Back to the visit")}
+            </Button>
+          </div>
         </div>
       )}
     </div>
