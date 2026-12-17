@@ -1,12 +1,20 @@
-import { useT } from "@/lib/i18n"
+import { locale, useT } from "@/lib/i18n"
 import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { TopBar } from "@/components/TopBar"
 import { Icon } from "@/components/olivio/Icon"
 import { Pill, Surface } from "@/components/olivio/ui"
+import { doc, updateDoc } from "firebase/firestore"
+import { db } from "@/lib/firebase"
+import { InvoiceView } from "@/pages/InvoicePage"
 import { useJobsStore } from "@/lib/jobs-store"
 import { invoiceNumberLabel, invoiceState, invoiceStateLabel, money } from "@/lib/invoice-view"
 import { invoiceTextMessage, smsLink } from "@/lib/invite"
+
+function addDays15(day: string): string {
+  const [y, m, d] = day.split("-").map(Number)
+  return new Date(Date.UTC(y, m - 1, d + 15)).toISOString().slice(0, 10)
+}
 
 /** One invoice, Olivio-style: who/what, balance, line items, and the actions a
  * gardener needs (mark paid by Zelle/Venmo/cash, share the link, delete). */
@@ -14,11 +22,27 @@ export function InvoiceDetailPage() {
   const t = useT()
   const { id } = useParams()
   const navigate = useNavigate()
-  const { invoices, getProperty, markInvoicePaid, deleteInvoice } = useJobsStore()
+  const { invoices, getProperty, markInvoicePaid, deleteInvoice, business } = useJobsStore()
   const invoice = invoices.find((i) => i.id === id)
   const [busy, setBusy] = React.useState(false)
   const [message] = React.useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = React.useState(false)
+  const [previewing, setPreviewing] = React.useState(false)
+
+  // The customer's invoice page reads Venmo/Zelle from the invoice itself (it
+  // can't see your Profile). So an unpaid invoice made before those were set,
+  // or changed since, is brought up to date with the Profile settings here.
+  const venmo = business?.venmoUsername ?? ""
+  const zelle = business?.zelleContact ?? ""
+  React.useEffect(() => {
+    if (!invoice || invoice.status === "paid") return
+    if (!venmo && !zelle) return
+    if ((invoice.snapVenmoUsername ?? "") === venmo && (invoice.snapZelleContact ?? "") === zelle) return
+    void updateDoc(doc(db, "invoices", invoice.id), {
+      snapVenmoUsername: venmo || null,
+      snapZelleContact: zelle || null,
+    }).catch(() => {})
+  }, [invoice, venmo, zelle])
 
   if (!invoice) {
     return (
@@ -106,6 +130,15 @@ export function InvoiceDetailPage() {
             {money(invoice.amount)}
           </p>
           {property?.address && <p className="text-sm text-muted-foreground">{property.address}</p>}
+          {state !== "paid" && (
+            <p className="text-sm font-medium text-foreground">
+              {t("Due {date}", {
+                date: new Date(
+                  `${invoice.dueDate ?? addDays15(invoice.scheduledSendAt ?? invoice.createdAt.slice(0, 10))}T12:00:00`
+                ).toLocaleDateString(locale(), { month: "long", day: "numeric", year: "numeric" }),
+              })}
+            </p>
+          )}
           {state === "scheduled" && invoice.scheduledSendAt && (
             <p className="text-sm text-muted-foreground">
               {t("Emails automatically on {date}", { date: invoice.scheduledSendAt })}
@@ -155,7 +188,7 @@ export function InvoiceDetailPage() {
           <button
             type="button"
             className={secondary}
-            onClick={() => window.open(`/invoice/${invoice.id}`, "_blank")}
+            onClick={() => setPreviewing(true)}
           >
             <Icon name="visibility" className="text-[20px]" /> {t("Preview")}
           </button>
@@ -177,6 +210,27 @@ export function InvoiceDetailPage() {
         )}
 
         {message && <p className="px-1 text-center text-sm font-medium text-primary">{message}</p>}
+
+        {previewing && (
+          <div className="fixed inset-0 z-50 flex flex-col bg-background">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
+              <p className="font-display text-[17px] font-semibold">{t("Invoice preview")}</p>
+              <button type="button" aria-label={t("Close")} onClick={() => setPreviewing(false)}>
+                <Icon name="close" className="text-[22px] text-muted-foreground" />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <InvoiceView
+                preview
+                invoice={{
+                  ...invoice,
+                  snapVenmoUsername: invoice.status === "paid" ? invoice.snapVenmoUsername : venmo || invoice.snapVenmoUsername,
+                  snapZelleContact: invoice.status === "paid" ? invoice.snapZelleContact : zelle || invoice.snapZelleContact,
+                }}
+              />
+            </div>
+          </div>
+        )}
 
         {state !== "paid" &&
           (confirmDelete ? (

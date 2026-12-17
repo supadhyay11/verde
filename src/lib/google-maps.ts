@@ -11,7 +11,7 @@ import { functions } from "@/lib/firebase"
 
 export type MapsLoad =
   | { ok: true; google: any }
-  | { ok: false; reason: "no-key" | "load-failed" }
+  | { ok: false; reason: "no-key" | "load-failed"; detail?: string }
 
 let pending: Promise<MapsLoad> | null = null
 
@@ -39,8 +39,10 @@ export function loadGoogleMaps(): Promise<MapsLoad> {
         document.head.appendChild(script)
       })
       return { ok: true, google: w.google }
-    } catch {
-      return { ok: false, reason: "load-failed" }
+    } catch (err) {
+      // A short technical reason, shown in small print so a failure can be diagnosed at a glance.
+      const e = err as { code?: string; message?: string }
+      return { ok: false, reason: "load-failed", detail: e?.code ?? e?.message ?? "unknown" }
     }
   })()
   pending = attempt

@@ -35,6 +35,7 @@ export function RouteMap({ stops, selectedId, ghostPath, origin, onSelect, class
   const overlaysRef = React.useRef<any[]>([])
   const googleRef = React.useRef<any>(null)
   const [state, setState] = React.useState<"loading" | "ready" | "no-key" | "failed">("loading")
+  const [detail, setDetail] = React.useState<string | null>(null)
   const onSelectRef = React.useRef(onSelect)
   const fitKeyRef = React.useRef<string | null>(null)
   onSelectRef.current = onSelect
@@ -46,6 +47,7 @@ export function RouteMap({ stops, selectedId, ghostPath, origin, onSelect, class
       if (cancelled) return
       if (!r.ok) {
         setState(r.reason === "no-key" ? "no-key" : "failed")
+        if (!r.ok && r.detail) setDetail(r.detail)
         return
       }
       googleRef.current = r.google
@@ -186,6 +188,9 @@ export function RouteMap({ stops, selectedId, ghostPath, origin, onSelect, class
                   ? t("Your stops are listed below, and each opens in Google Maps.")
                   : t("Check your connection and reopen this screen. Your stops are listed below.")}
               </p>
+              {state === "failed" && detail && (
+                <p className="font-mono text-[11px] text-muted-foreground">{detail}</p>
+              )}
             </>
           )}
         </div>
