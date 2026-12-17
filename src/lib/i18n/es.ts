@@ -771,4 +771,5 @@ export const ES: Record<string, string> = {
   "This is how the report looks to {name}.": "Así ve {name} el reporte.",
   "your customer": "tu cliente",
   "Back to the visit": "Volver a la visita",
+  "Photo didn't upload.": "La foto no se subió.",
 }

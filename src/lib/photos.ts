@@ -31,3 +31,25 @@ export function photoDetails(job: Pick<ServiceJob, "photoUrls" | "photoUrl" | "b
 export function reportPhotos(job: Parameters<typeof photoDetails>[0]): PhotoDetail[] {
   return photoDetails(job).filter((p) => !p.hidden)
 }
+
+/** Shrink a phone photo before upload (max 1800px, JPEG). Phone photos can be
+ * huge and the upload limit is 10 MB; falls back to the original if the
+ * browser can't decode it. */
+export async function shrinkPhoto(file: File): Promise<File> {
+  try {
+    const bmp = await createImageBitmap(file)
+    const scale = Math.min(1, 1800 / Math.max(bmp.width, bmp.height))
+    const w = Math.round(bmp.width * scale)
+    const h = Math.round(bmp.height * scale)
+    const canvas = document.createElement("canvas")
+    canvas.width = w
+    canvas.height = h
+    canvas.getContext("2d")!.drawImage(bmp, 0, 0, w, h)
+    bmp.close?.()
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85))
+    if (!blob) return file
+    return new File([blob], "photo.jpg", { type: "image/jpeg" })
+  } catch {
+    return file
+  }
+}

@@ -1,4 +1,4 @@
-import { MAX_JOB_PHOTOS, jobPhotos } from "@/lib/photos"
+import { shrinkPhoto, MAX_JOB_PHOTOS, jobPhotos } from "@/lib/photos"
 import { JobPhotos } from "@/components/JobPhotos"
 import { JobReportView } from "@/pages/JobReportPage"
 import { BilingualNote, pickText } from "@/lib/i18n/text"
@@ -60,6 +60,7 @@ export function JobDetailPage() {
   )
   const [notes, setNotes] = React.useState(job?.notes ?? "")
   const [uploading, setUploading] = React.useState(false)
+  const [photoError, setPhotoError] = React.useState<string | null>(null)
   const [completing, setCompleting] = React.useState(false)
   const [previewingReport, setPreviewingReport] = React.useState(false)
   const [completeError, setCompleteError] = React.useState<string | null>(null)
@@ -145,12 +146,18 @@ export function JobDetailPage() {
 
   async function handlePhotoPick(files: File[]) {
     setUploading(true)
+    setPhotoError(null)
     try {
       const room = MAX_JOB_PHOTOS - jobPhotos(currentJob).length
       // One after another so each photo is added to the list cleanly.
       for (const file of files.slice(0, Math.max(room, 0))) {
-        await uploadJobPhoto(currentJob.id, file)
+        await uploadJobPhoto(currentJob.id, await shrinkPhoto(file))
       }
+    } catch (err) {
+      const code = (err as { code?: string })?.code ?? ""
+      setPhotoError(
+        t("Photo didn't upload.") + (code ? ` (${code})` : err instanceof Error ? ` (${err.message})` : "")
+      )
     } finally {
       setUploading(false)
     }
@@ -711,6 +718,9 @@ export function JobDetailPage() {
             </div>
           </div>
 
+          {photoError && (
+            <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{photoError}</p>
+          )}
           <JobPhotos
             job={job}
             uploading={uploading}
