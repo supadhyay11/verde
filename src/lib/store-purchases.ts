@@ -7,6 +7,7 @@
 // native calls below report "not connected" instead of charging anything.
 
 export type PlanKey = "pro" | "premium"
+export type BillingInterval = "monthly" | "yearly"
 
 export type PurchaseResult = { ok: true } | { ok: false; reason: "cancelled" | "unavailable" | "error"; message?: string }
 
@@ -31,7 +32,7 @@ export function storeName(): "apple" | "google" | null {
 }
 
 interface PurchasesPlugin {
-  purchasePackage?: (opts: { plan: PlanKey }) => Promise<unknown>
+  purchasePackage?: (opts: { plan: PlanKey; interval: BillingInterval }) => Promise<unknown>
   restorePurchases?: () => Promise<unknown>
 }
 
@@ -39,11 +40,11 @@ function plugin(): PurchasesPlugin | undefined {
   return (window as unknown as { Capacitor?: { Plugins?: { Purchases?: PurchasesPlugin } } }).Capacitor?.Plugins?.Purchases
 }
 
-export async function buyPlan(plan: PlanKey): Promise<PurchaseResult> {
+export async function buyPlan(plan: PlanKey, interval: BillingInterval = "monthly"): Promise<PurchaseResult> {
   const p = plugin()
   if (!p?.purchasePackage) return { ok: false, reason: "unavailable" }
   try {
-    await p.purchasePackage({ plan })
+    await p.purchasePackage({ plan, interval })
     return { ok: true }
   } catch (err) {
     const message = err instanceof Error ? err.message : undefined

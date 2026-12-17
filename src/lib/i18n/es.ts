@@ -700,7 +700,7 @@ export const ES: Record<string, string> = {
   "Subscribe with {store}": "Suscribirse con {store}",
   "Restore purchases": "Restaurar compras",
   "Subscriptions are managed in the Olivio app on your iPhone or Android phone.": "Las suscripciones se administran en la app de Olivio en tu iPhone o teléfono Android.",
-  "Payment is charged to your {store} account and renews monthly until cancelled in your {store} settings.": "El pago se cobra a tu cuenta de {store} y se renueva cada mes hasta que lo canceles en los ajustes de {store}.",
+  "Payment is charged to your {store} account and renews until cancelled in your {store} settings.": "El pago se cobra a tu cuenta de {store} y se renueva hasta que lo canceles en los ajustes de {store}.",
   "Thanks! Your plan will update in a moment.": "¡Gracias! Tu plan se actualizará en un momento.",
   "Subscriptions aren't switched on yet. You can keep using Olivio during your free trial.": "Las suscripciones aún no están activadas. Puedes seguir usando Olivio durante tu prueba gratis.",
   "Something went wrong. Please try again.": "Algo salió mal. Inténtalo de nuevo.",
@@ -772,4 +772,9 @@ export const ES: Record<string, string> = {
   "your customer": "tu cliente",
   "Back to the visit": "Volver a la visita",
   "Photo didn't upload.": "La foto no se subió.",
+  "Monthly": "Mensual",
+  "Yearly - save 17%": "Anual - ahorra 17%",
+  "/ year": "/ año",
+  "Save {amount}": "Ahorra {amount}",
+  "Just {price} a month": "Solo {price} al mes",
 }

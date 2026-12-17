@@ -3,9 +3,9 @@ import { httpsCallable } from "firebase/functions"
 import { useT, locale } from "@/lib/i18n"
 import { TopBar } from "@/components/TopBar"
 import { Icon } from "@/components/olivio/Icon"
-import { Pill, Surface } from "@/components/olivio/ui"
+import { Pill, Segmented, Surface } from "@/components/olivio/ui"
 import { functions } from "@/lib/firebase"
-import { buyPlan, isNativeStoreApp, restorePurchases, storeName, type PlanKey } from "@/lib/store-purchases"
+import { buyPlan, isNativeStoreApp, restorePurchases, storeName, type BillingInterval, type PlanKey } from "@/lib/store-purchases"
 
 interface TeamPlan {
   plan: PlanKey
@@ -18,9 +18,18 @@ interface TeamPlan {
   renewsAt?: string | null
 }
 
-const PLAN_CARDS: { key: PlanKey; name: string; price: string; techs: number }[] = [
-  { key: "pro", name: "Pro", price: "$39.99", techs: 3 },
-  { key: "premium", name: "Premium", price: "$69.99", techs: 10 },
+// Yearly = about two months free (17% off twelve monthly payments).
+const PLAN_CARDS: {
+  key: PlanKey
+  name: string
+  monthly: string
+  yearly: string
+  yearlyPerMonth: string
+  saves: string
+  techs: number
+}[] = [
+  { key: "pro", name: "Pro", monthly: "$39.99", yearly: "$399.99", yearlyPerMonth: "$33.33", saves: "$79.89", techs: 3 },
+  { key: "premium", name: "Premium", monthly: "$69.99", yearly: "$699.99", yearlyPerMonth: "$58.33", saves: "$139.89", techs: 10 },
 ]
 
 function daysLeft(iso: string | null): number | null {
@@ -32,6 +41,7 @@ export function PlanPage() {
   const t = useT()
   const [info, setInfo] = React.useState<TeamPlan | null>(null)
   const [busy, setBusy] = React.useState<string | null>(null)
+  const [interval, setInterval] = React.useState<BillingInterval>("yearly")
   const [message, setMessage] = React.useState<string | null>(null)
   const native = isNativeStoreApp()
   const store = storeName()
@@ -50,7 +60,7 @@ export function PlanPage() {
   async function handleBuy(plan: PlanKey) {
     setBusy(plan)
     setMessage(null)
-    const res = await buyPlan(plan)
+    const res = await buyPlan(plan, interval)
     setBusy(null)
     if (res.ok) {
       setMessage(t("Thanks! Your plan will update in a moment."))
@@ -135,6 +145,15 @@ export function PlanPage() {
 
         <section className="flex flex-col gap-3">
           <h3 className="font-display text-xl font-semibold">{t("Choose a plan")}</h3>
+          <Segmented
+            label={t("Billing")}
+            value={interval}
+            onChange={setInterval}
+            options={[
+              { id: "monthly", label: t("Monthly") },
+              { id: "yearly", label: t("Yearly - save 17%") },
+            ]}
+          />
           {PLAN_CARDS.map((p) => {
             const current = info?.plan === p.key && status === "active"
             return (
@@ -142,10 +161,19 @@ export function PlanPage() {
                 <div className="flex items-baseline justify-between">
                   <h4 className="font-display text-lg font-semibold">{p.name}</h4>
                   <p className="font-display text-lg font-bold tabular">
-                    {p.price}
-                    <span className="text-sm font-medium text-muted-foreground"> {t("/ month")}</span>
+                    {interval === "yearly" ? p.yearly : p.monthly}
+                    <span className="text-sm font-medium text-muted-foreground">
+                      {" "}
+                      {interval === "yearly" ? t("/ year") : t("/ month")}
+                    </span>
                   </p>
                 </div>
+                {interval === "yearly" && (
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <Pill tone="sage">{t("Save {amount}", { amount: p.saves })}</Pill>
+                    <span className="text-muted-foreground">{t("Just {price} a month", { price: p.yearlyPerMonth })}</span>
+                  </div>
+                )}
                 <ul className="flex flex-col gap-1.5 text-sm">
                   <li className="flex items-center gap-2">
                     <Icon name="check" className="text-[18px] text-primary" />
@@ -189,7 +217,7 @@ export function PlanPage() {
               <Icon name="restore" className="text-[18px]" /> {t("Restore purchases")}
             </button>
             <p className="text-center text-xs text-muted-foreground">
-              {t("Payment is charged to your {store} account and renews monthly until cancelled in your {store} settings.", { store: storeLabel ?? "" })}
+              {t("Payment is charged to your {store} account and renews until cancelled in your {store} settings.", { store: storeLabel ?? "" })}
             </p>
           </div>
         )}
