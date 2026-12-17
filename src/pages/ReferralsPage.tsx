@@ -56,7 +56,7 @@ export function ReferralsPage() {
   async function nativeShare() {
     if (!info) return
     try {
-      await navigator.share({ title: t("Try Verde"), text: message, url: info.link })
+      await navigator.share({ title: t("Try Olivio"), text: message, url: info.link })
     } catch {
       // Closing the share sheet counts as an error - nothing to do.
     }
@@ -75,7 +75,7 @@ export function ReferralsPage() {
             <h2 className="text-base font-bold">{t("Give")} {months} {t("months, get")} {months} {t("months")}</h2>
           </div>
           <p className="text-sm text-muted-foreground">
-            {t("Know another garden pro who'd like Verde? Send them your link. When they sign up with it, you both get")} {months} {t("more months free.")}
+            {t("Know another garden pro who'd like Olivio? Send them your link. When they sign up with it, you both get")} {months} {t("more months free.")}
           </p>
         </Card>
 
@@ -103,7 +103,7 @@ export function ReferralsPage() {
                   </Button>
                 ) : (
                   <Button asChild variant="outline">
-                    <a href={`mailto:?subject=${encodeURIComponent("Try Verde")}&body=${encodeURIComponent(message)}`}>
+                    <a href={`mailto:?subject=${encodeURIComponent("Try Olivio")}&body=${encodeURIComponent(message)}`}>
                       <Mail className="size-4" /> {t("Email")}
                     </a>
                   </Button>
@@ -152,12 +152,12 @@ export function ReferralsPage() {
               )}
               {info.referredByCreditMonths > 0 && (
                 <p className="rounded-lg bg-primary/5 px-3 py-2 text-sm">
-                  {t("You joined Verde through a referral, so you also get")}{" "}
+                  {t("You joined Olivio through a referral, so you also get")}{" "}
                   {info.referredByCreditMonths} {t("free months.")}
                 </p>
               )}
               <p className="text-xs text-muted-foreground">
-                {t("Free months are applied to your Verde plan. A person can only be referred once, and signing up with your own link doesn't count.")}
+                {t("Free months are applied to your Olivio plan. A person can only be referred once, and signing up with your own link doesn't count.")}
               </p>
             </Card>
           </>

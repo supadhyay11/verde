@@ -47,5 +47,5 @@ export function clearStoredReferral() {
 
 /** The text that goes with the link when someone shares it. */
 export function referralMessage(link: string, months: number) {
-  return `I use Verde to run my gardening business - scheduling, payments and service reports in one app. Sign up with my link and we both get ${months} more months free: ${link}`
+  return `I use Olivio to run my gardening business - scheduling, payments and service reports in one app. Sign up with my link and we both get ${months} more months free: ${link}`
 }

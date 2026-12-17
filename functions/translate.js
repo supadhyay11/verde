@@ -1,7 +1,7 @@
 const { onDocumentCreated, onDocumentUpdated } = require("firebase-functions/v2/firestore")
 const { v2 } = require("@google-cloud/translate")
 
-// Verde speaks English and Spanish. Whatever someone writes (a chat message,
+// Olivio speaks English and Spanish. Whatever someone writes (a chat message,
 // a visit note, a "needs attention" note) is stored exactly as written, and
 // these triggers add the other-language version next to it a moment later.
 // Each screen then shows the reader's own language and keeps the original

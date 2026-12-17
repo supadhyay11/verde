@@ -536,7 +536,7 @@ export function ProfilePage() {
             </p>
             {pushState === "denied" ? (
               <p className="text-xs text-muted-foreground">
-                {t("Notifications are blocked for Verde in your browser/phone settings - turn them back on there to enable this.")}
+                {t("Notifications are blocked for Olivio in your browser/phone settings - turn them back on there to enable this.")}
               </p>
             ) : (
               <Button

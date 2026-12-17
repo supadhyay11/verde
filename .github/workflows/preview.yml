@@ -1,4 +1,4 @@
-name: Deploy Verde preview
+name: Deploy Olivio preview
 
 on:
   push:

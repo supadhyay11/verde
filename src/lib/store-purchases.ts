@@ -1,6 +1,6 @@
 // Subscriptions bought through Apple's App Store or Google Play.
 //
-// The Verde iPhone/Android app is a native shell around this web app. When
+// The Olivio iPhone/Android app is a native shell around this web app. When
 // the shell is present it exposes a purchases bridge (RevenueCat); in a
 // plain browser there is no store, so people can see their plan but not buy.
 // Until the store plans exist in App Store Connect / Play Console, the

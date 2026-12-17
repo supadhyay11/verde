@@ -3,7 +3,7 @@ import { Icon } from "@/components/olivio/Icon"
 import { useNavigate } from "react-router-dom"
 
 export function TopBar({
-  title = "Verde",
+  title = "Olivio",
   showLogo = true,
   showBack = false,
   backTo = "/jobs",

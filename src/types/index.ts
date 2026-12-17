@@ -29,7 +29,7 @@ export interface AppUser {
    * propertyId, so chat can show unread counts. Updated whenever this
    * user opens that conversation. */
   lastReadAt?: Record<string, string>
-  /** True once this account has opened Verde inside the iOS app or from
+  /** True once this account has opened Olivio inside the iOS app or from
    * the Home Screen. A web page can't see which apps are installed on a
    * phone, so this remembered flag is how the "Add to Home Screen" banner
    * knows to stay away from people who already have the app. */
@@ -108,7 +108,7 @@ export interface Business {
    * started onboarding" from "started but not fully approved yet" in
    * the UI. */
   stripeDetailsSubmitted?: boolean
-  /** Verde's OWN subscription (businesses paying Verde to use the
+  /** Olivio's OWN subscription (businesses paying Olivio to use the
    * app) - entirely separate from the stripeAccountId/stripeCharges*
    * fields above, which are this business's Stripe Connect setup for
    * accepting payment from ITS OWN customers. See

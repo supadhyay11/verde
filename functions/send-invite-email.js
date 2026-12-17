@@ -8,7 +8,7 @@ const { getFirestore } = require("firebase-admin/firestore")
 // one so invite emails can look distinct from invoices/reports if
 // wanted:
 //   firebase functions:secrets:set RESEND_INVITE_FROM_EMAIL
-// e.g. "Verde <invites@tadpool.app>"
+// e.g. "Olivio <invites@tadpool.app>"
 const RESEND_API_KEY = defineSecret("RESEND_API_KEY")
 const RESEND_INVITE_FROM_EMAIL = defineSecret("RESEND_INVITE_FROM_EMAIL")
 
@@ -32,7 +32,7 @@ async function sendViaResend({ apiKey, from, to, subject, text }) {
 }
 
 /**
- * Auto-sends a "create your Verde account" invite email to a
+ * Auto-sends a "create your Olivio account" invite email to a
  * not-yet-claimed customer, as an alternative to the existing "Send
  * Invite" button (which opens the provider's own text/email app). This
  * one fires immediately in the background, same as invoice/report
@@ -92,11 +92,11 @@ exports.sendInviteEmail = onCall(
       apiKey,
       from,
       to: property.email,
-      subject: l(`${who}Verde has you set up - create your account`, `${who}Verde le tiene registrado - cree su cuenta`),
+      subject: l(`${who}Olivio has you set up - create your account`, `${who}Olivio le tiene registrado - cree su cuenta`),
       text: [
         l(`Hi ${property.customerName || "there"}!`, `¡Hola ${property.customerName || ""}!`),
         "",
-        l(`${who}Verde has you set up to track your garden service online.`, `${who}Verde le tiene registrado para seguir su servicio de jardinería en línea.`),
+        l(`${who}Olivio has you set up to track your garden service online.`, `${who}Olivio le tiene registrado para seguir su servicio de jardinería en línea.`),
         "",
         `${l("Create your account here", "Cree su cuenta aquí")}: ${inviteLink(property.inviteCode, property.language)}`,
         "",
@@ -105,13 +105,13 @@ exports.sendInviteEmail = onCall(
         ...l(
           [
             "One tip once you're signed in: on iPhone, tap the Share icon in Safari",
-            "and choose \"Add to Home Screen.\" That puts a Verde icon right on your",
+            "and choose \"Add to Home Screen.\" That puts a Olivio icon right on your",
             "home screen and opens the app full-screen, just like any other app -",
             "no need to open Safari and find the link again next time.",
           ],
           [
             "Un consejo al iniciar sesión: en iPhone, toque el ícono de Compartir en Safari",
-            "y elija \"Añadir a pantalla de inicio\". Así tendrá un ícono de Verde en su",
+            "y elija \"Añadir a pantalla de inicio\". Así tendrá un ícono de Olivio en su",
             "pantalla de inicio y la app se abrirá en pantalla completa, como cualquier otra -",
             "sin tener que volver a buscar el enlace en Safari.",
           ]

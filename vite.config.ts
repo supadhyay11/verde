@@ -13,8 +13,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon-32.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Verde',
-        short_name: 'Verde',
+        name: 'Olivio',
+        short_name: 'Olivio',
         description: 'Job updates, photos and invoices for gardening and landscaping teams.',
         theme_color: '#174C3C',
         background_color: '#F7F8F5',

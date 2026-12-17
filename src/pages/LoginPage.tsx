@@ -54,14 +54,14 @@ export function LoginPage() {
         </svg>
         <a
           href="https://verde-gardener-app.web.app"
-          aria-label={t("Go to Verde homepage")}
+          aria-label={t("Go to Olivio homepage")}
           className="relative flex flex-col items-center gap-3.5 lg:flex-row lg:gap-3"
         >
           <span className="flex size-[68px] items-center justify-center rounded-[20px] bg-[#E7EFE8] text-[#174C3C] lg:size-11 lg:rounded-[13px]">
             <VerdeMark className="size-11 lg:size-[28px]" />
           </span>
           <span className="font-display text-3xl font-extrabold text-white lg:text-2xl">
-            {t("Verde")}
+            {t("Olivio")}
           </span>
         </a>
         <div className="relative hidden flex-col gap-3.5 lg:flex">
@@ -154,7 +154,7 @@ export function LoginPage() {
 
           <div className="flex items-center gap-3 text-[13px] text-[#64736B] lg:hidden">
             <div className="h-px flex-1 bg-[#E2E8E3]" />
-            {t("New to Verde?")}
+            {t("New to Olivio?")}
             <div className="h-px flex-1 bg-[#E2E8E3]" />
           </div>
           <Link
@@ -167,7 +167,7 @@ export function LoginPage() {
             {t("Got an invite code from your garden service? Tap Create an account.")}
           </p>
           <p className="hidden text-center text-[15px] text-[#64736B] lg:block">
-            {t("New to Verde?")}{" "}
+            {t("New to Olivio?")}{" "}
             <Link to="/signup" className="font-bold text-[#247A52] hover:underline">
               {t("Create an account")}
             </Link>

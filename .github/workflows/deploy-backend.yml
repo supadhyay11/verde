@@ -1,7 +1,7 @@
 name: Deploy backend (functions + rules)
 
 # Publishes the Cloud Functions and the Firestore / Storage security rules.
-# The "Deploy Verde to Firebase Hosting" workflow only ever publishes the
+# The "Deploy Olivio to Firebase Hosting" workflow only ever publishes the
 # website - this one is the backend half, so nothing has to be deployed by
 # hand from Cloud Shell or a laptop any more.
 #

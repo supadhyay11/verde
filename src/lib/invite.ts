@@ -1,5 +1,5 @@
 /** Shared helpers for inviting a property's customer to create their own
- * Verde owner account - used both from the Customers list (CustomersPage)
+ * Olivio owner account - used both from the Customers list (CustomersPage)
  * and from the job report send flow (JobDetailPage / JobReportPage), so the
  * link format and message copy stay identical everywhere they're built. */
 
@@ -17,7 +17,7 @@ export function inviteMessage(
 ): string {
   if (lang === "es") {
     const quien = businessName ? `${businessName} en ` : ""
-    return `¡Hola! ${quien}Verde le tiene registrado para seguir su servicio de jardinería en línea. Cree su cuenta aquí: ${inviteLink(code, "es")} (código de invitación: ${code}). Consejo: en iPhone, toque Compartir y luego "Añadir a pantalla de inicio".`
+    return `¡Hola! ${quien}Olivio le tiene registrado para seguir su servicio de jardinería en línea. Cree su cuenta aquí: ${inviteLink(code, "es")} (código de invitación: ${code}). Consejo: en iPhone, toque Compartir y luego "Añadir a pantalla de inicio".`
   }
   const who = businessName ? `${businessName} on ` : ""
   // The "Add to Home Screen" tip is deliberately short here - this same
@@ -25,7 +25,7 @@ export function inviteMessage(
   // toward the segment limit. The auto-sent invite email (see
   // functions/send-invite-email.js) has room for the fuller version with
   // step-by-step instructions.
-  return `Hi! ${who}Verde has you set up to track your garden service online. Create your account here: ${inviteLink(code, "en")} (invite code: ${code}). Tip: on iPhone, tap Share then "Add to Home Screen" for the best experience.`
+  return `Hi! ${who}Olivio has you set up to track your garden service online. Create your account here: ${inviteLink(code, "en")} (invite code: ${code}). Tip: on iPhone, tap Share then "Add to Home Screen" for the best experience.`
 }
 
 const IS_IOS = typeof navigator !== "undefined" && /iPad|iPhone|iPod/.test(navigator.userAgent)

@@ -291,7 +291,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         try {
           await updateProfile(cred.user, { displayName: input.name })
           // Sent via the sendVerificationEmail Cloud Function (Resend, the
-          // same sender Verde's invoices/reports/invites already use) -
+          // same sender Olivio's invoices/reports/invites already use) -
           // NOT Firebase Auth's own built-in verification email, which
           // comes from a shared @<project>.firebaseapp.com address with no
           // sender reputation of its own and lands straight in spam/junk

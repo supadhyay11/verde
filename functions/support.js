@@ -8,7 +8,7 @@ const { getFirestore } = require("firebase-admin/firestore")
 // RESEND_API_KEY (already set and verified against tadpool.app) plus one
 // new "from" secret:
 //   firebase functions:secrets:set RESEND_SUPPORT_FROM_EMAIL
-// e.g. "Verde Support <support@tadpool.app>"
+// e.g. "Olivio Support <support@tadpool.app>"
 const RESEND_API_KEY = defineSecret("RESEND_API_KEY")
 const RESEND_SUPPORT_FROM_EMAIL = defineSecret("RESEND_SUPPORT_FROM_EMAIL")
 
@@ -68,7 +68,7 @@ exports.sendSupportMessage = onCall(
     const db = getFirestore()
     const callerSnap = await db.collection("users").doc(callerUid).get()
     const caller = callerSnap.exists ? callerSnap.data() : null
-    const name = caller?.name || "A Verde user"
+    const name = caller?.name || "A Olivio user"
     const email = caller?.email || null
     const role = caller?.role || "unknown"
 
@@ -83,7 +83,7 @@ exports.sendSupportMessage = onCall(
       from,
       to: SUPPORT_INBOXES,
       replyTo: email ?? undefined,
-      subject: `Verde support request from ${name} (${role})`,
+      subject: `Olivio support request from ${name} (${role})`,
       text: [
         `From: ${name}${email ? ` <${email}>` : ""}`,
         `Role: ${role}`,

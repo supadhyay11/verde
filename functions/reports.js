@@ -11,7 +11,7 @@ const { appLinkTextLines } = require("./app-link")
 // account - it's just a second "from" secret under the same Resend
 // account:
 //   firebase functions:secrets:set RESEND_REPORT_FROM_EMAIL
-// e.g. "Verde Reports <reports@tadpool.app>" (as long as that address's
+// e.g. "Olivio Reports <reports@tadpool.app>" (as long as that address's
 // domain is verified in the same Resend account used for invoices).
 const RESEND_API_KEY = defineSecret("RESEND_API_KEY")
 const RESEND_REPORT_FROM_EMAIL = defineSecret("RESEND_REPORT_FROM_EMAIL")
@@ -85,7 +85,7 @@ exports.onJobCompletedSendReportEmail = onDocumentUpdated(
           "",
           l(`Here's your garden service report from ${businessName} for ${dateStr}:`, `Aquí está su informe de servicio de jardinería de ${businessName} del ${dateStr}:`),
           reportLink(event.params.jobId),
-          ...appLinkTextLines("Track every visit in the Verde app:"),
+          ...appLinkTextLines("Track every visit in the Olivio app:"),
           "",
           l("Thanks!", "¡Gracias!"),
         ].join("\n"),

@@ -259,14 +259,14 @@ export function JobReportPage() {
           <Surface className="flex flex-col items-center gap-2 bg-secondary p-5 text-center">
             <h3 className="font-display text-lg font-semibold">{t("Want to see reports like this anytime?")}</h3>
             <p className="text-sm text-muted-foreground">
-              {t("Create a free Verde account to view your service history, photos, and upcoming visits from")}{" "}
+              {t("Create a free Olivio account to view your service history, photos, and upcoming visits from")}{" "}
               {job.reportBusinessName ? job.reportBusinessName : "your provider"} {t("whenever you want.")}
             </p>
             <a
               href={inviteLink(job.reportInviteCode, lang)}
               className="mt-1 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-primary px-5 text-[15px] font-semibold text-primary-foreground"
             >
-              {t("Join Verde - it's free")}
+              {t("Join Olivio - it's free")}
             </a>
             <p className="text-xs text-muted-foreground">
               {t("Your invite code:")} <span className="font-mono font-semibold">{job.reportInviteCode}</span>
@@ -284,7 +284,7 @@ export function JobReportPage() {
             className="flex items-center gap-1 text-xs font-semibold text-primary"
           >
             <VerdeMark className="size-3" />
-            {t("Powered by Verde")}
+            {t("Powered by Olivio")}
           </a>
         </div>
       </div>

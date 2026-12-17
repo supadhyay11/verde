@@ -1,4 +1,4 @@
-name: Deploy Verde web app
+name: Deploy Olivio web app
 
 on:
   push:

@@ -92,7 +92,7 @@ export async function listenForForegroundPush(onNotify?: (title: string, body: s
   if (support !== "granted") return () => {}
   const messaging = getMessaging(firebaseApp)
   return onMessage(messaging, (payload) => {
-    const title = payload.notification?.title || "Verde"
+    const title = payload.notification?.title || "Olivio"
     const body = payload.notification?.body || ""
     onNotify?.(title, body)
     if (document.hidden) {

@@ -367,7 +367,7 @@ export function JobDetailPage() {
   // offer right when the provider is already sending them a report.
   function handleInviteEmail() {
     if (!property?.email) return
-    const subject = trIn(property.language ?? "en", "Create your free Verde account")
+    const subject = trIn(property.language ?? "en", "Create your free Olivio account")
     const body = inviteMessage(business?.name, property.inviteCode, property.language)
     window.open(`mailto:${property.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, "_blank")
   }
@@ -600,9 +600,9 @@ export function JobDetailPage() {
 
               {!job.ownerId && property?.inviteCode && (
                 <div className="mt-4 border-t pt-4">
-                  <h3 className="mb-1 font-semibold">{t("Invite to Verde")}</h3>
+                  <h3 className="mb-1 font-semibold">{t("Invite to Olivio")}</h3>
                   <p className="mb-2 text-xs text-muted-foreground">
-                    {t("This customer doesn't have an account yet - the report page already includes a \"Join Verde\" link with their invite code, or send it directly below.")}
+                    {t("This customer doesn't have an account yet - the report page already includes a \"Join Olivio\" link with their invite code, or send it directly below.")}
                   </p>
                   <div className="grid grid-cols-3 gap-2">
                     <Button

@@ -56,7 +56,7 @@ export function PlanPage() {
       setMessage(t("Thanks! Your plan will update in a moment."))
       setTimeout(load, 3000)
     } else if (res.reason === "unavailable") {
-      setMessage(t("Subscriptions aren't switched on yet. You can keep using Verde during your free trial."))
+      setMessage(t("Subscriptions aren't switched on yet. You can keep using Olivio during your free trial."))
     } else if (res.reason === "error") {
       setMessage(res.message ?? t("Something went wrong. Please try again."))
     }
@@ -73,7 +73,7 @@ export function PlanPage() {
     } else {
       setMessage(
         res.reason === "unavailable"
-          ? t("Subscriptions aren't switched on yet. You can keep using Verde during your free trial.")
+          ? t("Subscriptions aren't switched on yet. You can keep using Olivio during your free trial.")
           : (res.message ?? t("Something went wrong. Please try again."))
       )
     }
@@ -173,7 +173,7 @@ export function PlanPage() {
           })}
           {!native && (
             <p className="rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">
-              {t("Subscriptions are managed in the Verde app on your iPhone or Android phone.")}
+              {t("Subscriptions are managed in the Olivio app on your iPhone or Android phone.")}
             </p>
           )}
         </section>

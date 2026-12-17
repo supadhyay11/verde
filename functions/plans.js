@@ -3,7 +3,7 @@ const { onDocumentCreated } = require("firebase-functions/v2/firestore")
 const { getFirestore, FieldValue } = require("firebase-admin/firestore")
 
 /**
- * Verde plans. Pro is $39.99/month for up to 3 technicians, Premium is
+ * Olivio plans. Pro is $39.99/month for up to 3 technicians, Premium is
  * $69.99/month for up to 10; every feature is in both. A "technician" here
  * is anyone with a service login in the business (the owner and every
  * teammate, admin or technician role), i.e. every users/{uid} doc with
@@ -114,7 +114,7 @@ exports.getTeamPlan = onCall(async (request) => {
   const me = (await db.collection("users").doc(uid).get()).data()
   if (!me) throw new HttpsError("permission-denied", "No account found.")
   let businessId = me.businessId
-  // A Verde admin may look up any business (used by the Admin page).
+  // A Olivio admin may look up any business (used by the Admin page).
   if (me.role === "admin" && typeof request.data?.businessId === "string") {
     businessId = request.data.businessId
   } else if (me.role !== "provider") {
@@ -124,7 +124,7 @@ exports.getTeamPlan = onCall(async (request) => {
   return getPlanInfo(db, businessId)
 })
 
-// Verde admin only: until card payments exist, this is how a business is
+// Olivio admin only: until card payments exist, this is how a business is
 // moved between plans.
 exports.adminSetBusinessPlan = onCall(async (request) => {
   const uid = request.auth?.uid

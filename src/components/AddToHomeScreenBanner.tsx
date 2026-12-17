@@ -18,7 +18,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 const IS_IOS = typeof navigator !== "undefined" && /iPad|iPhone|iPod/.test(navigator.userAgent)
 
-/** True when running inside the native Verde iOS/Android app shell rather
+/** True when running inside the native Olivio iOS/Android app shell rather
  * than a regular mobile browser. The native app can set either signal before
  * this page loads: a global `window.VERDE_NATIVE_APP = true`, or a custom
  * user-agent suffix containing "VerdeNativeApp". Needed because the native
@@ -86,7 +86,7 @@ export function AddToHomeScreenBanner() {
   }, [])
 
   // A web page can't tell which apps a phone has installed, so remember it
-  // on the account instead: the first time someone opens Verde inside the
+  // on the account instead: the first time someone opens Olivio inside the
   // iOS app (or from the Home Screen), mark their profile. After that the
   // banner stays away on every device and in every browser tab, including
   // links opened from WhatsApp, text messages or other apps. Skipped for
@@ -134,7 +134,7 @@ export function AddToHomeScreenBanner() {
     <div className="flex shrink-0 flex-col gap-2 border-b bg-primary/5 px-4 py-3 text-sm">
       <div className="flex items-start justify-between gap-2">
         <p className="flex items-center gap-1.5 font-semibold text-primary">
-          <SquarePlus className="size-4 shrink-0" /> {t("Add Verde to your Home Screen")}
+          <SquarePlus className="size-4 shrink-0" /> {t("Add Olivio to your Home Screen")}
         </p>
         <button
           type="button"

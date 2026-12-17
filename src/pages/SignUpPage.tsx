@@ -175,15 +175,15 @@ export function SignUpPage() {
   const headerCopy: Record<string, { title: string; subtitle: string }> = {
     role: {
       title: t("Create Account"),
-      subtitle: t("Set up your Verde account."),
+      subtitle: t("Set up your Olivio account."),
     },
     "owner-form": {
       title: t("Create Account"),
-      subtitle: t("Set up your Verde account."),
+      subtitle: t("Set up your Olivio account."),
     },
     "provider-1": { title: t("Create Your Account"), subtitle: t("Let's start with the basics.") },
     "provider-2": { title: t("Your Business"), subtitle: t("Where customers will find you.") },
-    "provider-3": { title: t("Business Size"), subtitle: t("Helps us tailor Verde for you.") },
+    "provider-3": { title: t("Business Size"), subtitle: t("Helps us tailor Olivio for you.") },
     "provider-4": { title: t("Contact Details"), subtitle: t("Shown on invoices and reports.") },
     "provider-5": { title: t("Review & Confirm"), subtitle: t("Make sure everything looks right.") },
   }
@@ -195,7 +195,7 @@ export function SignUpPage() {
       <div className="bg-brand-gradient relative overflow-hidden px-6 pt-10 pb-8 text-primary-foreground">
         <LanguageToggle dark className="absolute top-4 right-4 z-10" />
         <div className="relative mx-auto flex w-full max-w-sm flex-col items-center text-center">
-          <a href="https://verde-gardener-app.web.app" aria-label={t("Go to Verde homepage")}>
+          <a href="https://verde-gardener-app.web.app" aria-label={t("Go to Olivio homepage")}>
             <span className="mb-3 flex size-14 items-center justify-center rounded-full bg-white/12 ring-1 ring-white/25">
               <VerdeMark className="size-7" />
             </span>
@@ -494,7 +494,7 @@ export function SignUpPage() {
         </p>
         <p className="mt-2 text-center text-sm">
           <a href="https://verde-gardener-app.web.app" className="text-muted-foreground hover:underline">
-             {t("Back to Verde")}
+             {t("Back to Olivio")}
           </a>
         </p>
       </div>

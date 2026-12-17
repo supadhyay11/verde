@@ -1,5 +1,5 @@
 /**
- * Verde's logo mark: a two-leaf sprout. Drop-in for the old droplet icon -
+ * Olivio's logo mark: a two-leaf sprout. Drop-in for the old droplet icon -
  * it takes the same className and paints in the current text color.
  */
 export function VerdeMark({ className }: { className?: string; fill?: string }) {

@@ -147,7 +147,7 @@ export function AppShell() {
               <VerdeMark className="size-4.5" />
             </span>
             <span className="font-display text-lg font-extrabold tracking-tight text-foreground">
-              {t("Verde")}
+              {t("Olivio")}
             </span>
           </div>
           <nav className="flex flex-1 flex-col gap-1 px-3">

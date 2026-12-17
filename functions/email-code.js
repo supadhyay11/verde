@@ -97,7 +97,7 @@ exports.sendEmailCode = onCall(
 
     const apiKey = (RESEND_API_KEY.value() || "").trim()
     const rawFrom = (RESEND_FROM_EMAIL.value() || "").trim()
-    const from = rawFrom ? withSenderName(rawFrom, "Verde") : ""
+    const from = rawFrom ? withSenderName(rawFrom, "Olivio") : ""
     if (!apiKey || !from) {
       throw new HttpsError("failed-precondition", "Verification email isn't set up yet - try again shortly.")
     }
@@ -110,15 +110,15 @@ exports.sendEmailCode = onCall(
         apiKey,
         from,
         to: user.email,
-        subject: l(`${code} is your Verde verification code`, `${code} es su código de verificación de Verde`),
+        subject: l(`${code} is your Olivio verification code`, `${code} es su código de verificación de Olivio`),
         text: [
           l(`Hi ${user.displayName || "there"}!`, `¡Hola ${user.displayName || ""}!`),
           "",
-          l(`Your Verde verification code is: ${code}`, `Su código de verificación de Verde es: ${code}`),
+          l(`Your Olivio verification code is: ${code}`, `Su código de verificación de Olivio es: ${code}`),
           "",
           ...l(
-            ["It expires in 10 minutes. If you didn't create a Verde account,", "you can safely ignore this email."],
-            ["Vence en 10 minutos. Si usted no creó una cuenta de Verde,", "puede ignorar este correo."]
+            ["It expires in 10 minutes. If you didn't create a Olivio account,", "you can safely ignore this email."],
+            ["Vence en 10 minutos. Si usted no creó una cuenta de Olivio,", "puede ignorar este correo."]
           ),
         ].join("\n"),
       })

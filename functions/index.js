@@ -79,7 +79,7 @@ exports.recordReferral = recordReferral
 // directly into their own bank account. See functions/stripe-connect.js
 // for the full setup steps (Stripe account, secrets, webhook).
 
-// // Verde's own subscription billing - businesses paying Verde to use
+// // Olivio's own subscription billing - businesses paying Olivio to use
 // // the app ($19.99/month flat, first 3 months free), separate from
 // // Stripe Connect above. See functions/stripe-billing.js.
 // const {
@@ -92,7 +92,7 @@ exports.recordReferral = recordReferral
 // exports.stripeBillingWebhook = stripeBillingWebhook
 
 // One-time "Connect to QuickBooks" customer import - a business admin
-// connects once, Verde pulls in their existing QuickBooks Online
+// connects once, Olivio pulls in their existing QuickBooks Online
 // customers, no ongoing sync in either direction. See
 // functions/quickbooks-import.js for the full setup steps (Intuit app,
 // secrets, redirect URI).

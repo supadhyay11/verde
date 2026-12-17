@@ -21,7 +21,7 @@ const PDFDocument = require("pdfkit")
 //   3. Create an API key and set it: `firebase functions:secrets:set RESEND_API_KEY`
 //   4. Set the "from" address you verified:
 //      `firebase functions:secrets:set RESEND_FROM_EMAIL`
-//      (e.g. "Verde Invoices <invoices@tadpool.app>")
+//      (e.g. "Olivio Invoices <invoices@tadpool.app>")
 const RESEND_API_KEY = defineSecret("RESEND_API_KEY")
 const RESEND_FROM_EMAIL = defineSecret("RESEND_FROM_EMAIL")
 
@@ -371,7 +371,7 @@ async function sendInvoicePdfEmail({ apiKey, from, invoice, invoiceId }) {
       ...(venmo ? [`${l("Pay with Venmo", "Pagar con Venmo")} (${invoice.snapVenmoUsername}): ${venmo}`] : []),
       "",
       l("A PDF copy is attached as well.", "También se adjunta una copia en PDF."),
-      ...appLinkTextLines("See your service history and invoices in the Verde app:"),
+      ...appLinkTextLines("See your service history and invoices in the Olivio app:"),
       "",
       l("Thanks!", "¡Gracias!"),
     ].join("\n"),
@@ -389,7 +389,7 @@ async function sendInvoicePdfEmail({ apiKey, from, invoice, invoiceId }) {
         ? `<p style="text-align:center;margin:8px 0 0;font-size:13px;color:#555555;">Venmo: ${escapeHtml(invoice.snapVenmoUsername)}</p><p style="text-align:center;margin:2px 0 0;"><a href="${escapeHtml(venmo)}" style="color:#1F7A3D;font-weight:600;text-decoration:underline;">${l("Pay with Venmo", "Pagar con Venmo")} -></a></p>`
         : "",
       `<p style="font-size:13px;color:#666666;">${l("A PDF copy of this invoice is attached as well.", "También se adjunta una copia en PDF de esta factura.")}</p>`,
-      appLinkHtml("See your service history and invoices in the Verde app:"),
+      appLinkHtml("See your service history and invoices in the Olivio app:"),
       `<p>${l("Thanks!", "¡Gracias!")}</p>`,
       `</div>`,
     ].join(""),

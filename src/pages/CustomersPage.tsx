@@ -287,7 +287,7 @@ export function CustomersPage() {
   const { properties, business, addCustomer, deleteCustomer } = useJobsStore()
 
   // NOTE: there is no customer limit. An old upgrade banner (isSubscribed/
-  // atFreeLimit) was pulled out; Verde is $19.99/month flat with the
+  // atFreeLimit) was pulled out; Olivio is $19.99/month flat with the
   // first 3 months free, and subscription billing stays off until the App
   // Store review clears. See functions/index.js.
 

@@ -13,7 +13,7 @@ const { getFirestore, FieldValue } = require("firebase-admin/firestore")
 //   referrals/{referredBusinessId}{ referrerBusinessId, referrerUid, referredBusinessId,
 //                                   referredUid, code, creditMonthsEach, createdAt }
 //
-// Verde's own subscription billing is not switched on yet (see the
+// Olivio's own subscription billing is not switched on yet (see the
 // commented-out stripe-billing block in functions/index.js), so credits are a
 // ledger: each referral records the months earned, and billing applies them
 // when it goes live. The doc id of `referrals` is the REFERRED business, so a
