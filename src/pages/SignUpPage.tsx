@@ -1,3 +1,4 @@
+import { Icon } from "@/components/olivio/Icon"
 import { LanguageToggle, useT, tr } from "@/lib/i18n"
 import { VerdeMark } from "@/components/VerdeMark"
 import * as React from "react"
@@ -34,24 +35,17 @@ function StepProgress({
 }) {
   const t = useT()
   return (
-    <div className="mb-5 flex flex-col items-center gap-2">
+    <div className="mb-6 flex flex-col gap-2">
       <div className="flex items-center gap-1.5">
         {Array.from({ length: total }, (_, i) => i + 1).map((n) => (
           <span
             key={n}
-            className={
-              "h-1.5 rounded-full transition-all " +
-              (n === step
-                ? "w-6 bg-primary"
-                : n < step
-                  ? "w-1.5 bg-primary/60"
-                  : "w-1.5 bg-border")
-            }
+            className={"h-1.5 flex-1 rounded-full transition-colors " + (n <= step ? "bg-primary" : "bg-border")}
           />
         ))}
       </div>
-      <p className="text-xs font-medium text-muted-foreground">
-        {t("Step")} {step} {t("of")} {total} · {label}
+      <p className="text-sm font-medium text-muted-foreground">
+        {t("Step")} {step} {t("of")} {total} {"\u00b7"} {label}
       </p>
     </div>
   )
@@ -200,20 +194,13 @@ export function SignUpPage() {
     <div className="flex min-h-full flex-col bg-background">
       <div className="bg-brand-gradient relative overflow-hidden px-6 pt-10 pb-8 text-primary-foreground">
         <LanguageToggle dark className="absolute top-4 right-4 z-10" />
-        <div
-          className="pointer-events-none absolute inset-0 opacity-40"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 15% 0%, rgba(255,255,255,0.3), transparent 45%)",
-          }}
-        />
         <div className="relative mx-auto flex w-full max-w-sm flex-col items-center text-center">
           <a href="https://verde-gardener-app.web.app" aria-label={t("Go to Verde homepage")}>
-            <span className="shadow-elevated mb-3 flex size-14 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur-sm">
+            <span className="mb-3 flex size-14 items-center justify-center rounded-full bg-white/12 ring-1 ring-white/25">
               <VerdeMark className="size-7" />
             </span>
           </a>
-          <h1 className="font-display text-2xl font-bold tracking-tight">{header.title}</h1>
+          <h1 className="font-display text-[26px] leading-8 font-bold tracking-tight">{header.title}</h1>
           <p className="mt-1 text-sm text-primary-foreground/75">{header.subtitle}</p>
         </div>
       </div>
@@ -224,22 +211,34 @@ export function SignUpPage() {
             <button
               type="button"
               onClick={() => setScreen("provider-wizard")}
-              className="flex flex-col items-start gap-1 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary/50"
+              className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary"
             >
-              <p className="font-semibold">{t("I'm a Service Provider")}</p>
-              <p className="text-sm text-muted-foreground">
-                {t("I run a gardening or landscaping business and want to manage customers, jobs, and billing.")}
-              </p>
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
+                <Icon name="storefront" className="text-[26px]" />
+              </span>
+              <span className="flex flex-col gap-0.5">
+                <span className="font-display text-[17px] font-semibold">{t("I'm a Service Provider")}</span>
+                <span className="text-sm text-muted-foreground">
+                  {t("I run a gardening or landscaping business and want to manage customers, jobs, and billing.")}
+                </span>
+              </span>
+              <Icon name="chevron_right" className="ml-auto text-[22px] text-muted-foreground" />
             </button>
             <button
               type="button"
               onClick={() => setScreen("owner-form")}
-              className="flex flex-col items-start gap-1 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary/50"
+              className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary"
             >
-              <p className="font-semibold">{t("I'm a Property Owner")}</p>
-              <p className="text-sm text-muted-foreground">
-                {t("My garden service provider gave me an invite code to track my service.")}
-              </p>
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
+                <Icon name="home" className="text-[26px]" />
+              </span>
+              <span className="flex flex-col gap-0.5">
+                <span className="font-display text-[17px] font-semibold">{t("I'm a Property Owner")}</span>
+                <span className="text-sm text-muted-foreground">
+                  {t("My garden service provider gave me an invite code to track my service.")}
+                </span>
+              </span>
+              <Icon name="chevron_right" className="ml-auto text-[22px] text-muted-foreground" />
             </button>
           </div>
         )}

@@ -679,4 +679,6 @@ export const ES: Record<string, string> = {
   "Call": "Llamar",
   "Original": "Original",
   "Upcoming": "Próximos",
+  "Copied": "Copiado",
+  "Copy": "Copiar",
 }

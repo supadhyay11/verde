@@ -1,9 +1,8 @@
 import { useT, locale } from "@/lib/i18n"
 import { Navigate } from "react-router-dom"
-import { CheckCircle2, FileText } from "lucide-react"
+import { Icon } from "@/components/olivio/Icon"
+import { Pill } from "@/components/olivio/ui"
 import { TopBar } from "@/components/TopBar"
-import { Card } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
 import { useAuth } from "@/lib/auth-context"
 import { useJobsStore } from "@/lib/jobs-store"
 import type { Invoice } from "@/types"
@@ -14,34 +13,28 @@ function money(amount: number): string {
 
 function InvoiceRow({ invoice }: { invoice: Invoice }) {
   const t = useT()
+  const paid = invoice.status === "paid"
   return (
-    <Card className="gap-2 p-4">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-sm font-semibold">{invoice.period}</p>
-          {invoice.invoiceNumber != null && (
-            <p className="text-xs text-muted-foreground">{t("Invoice #")}{invoice.invoiceNumber}</p>
-          )}
-        </div>
-        <p className="text-lg font-bold">{money(invoice.amount)}</p>
-      </div>
-      <div className="flex items-center justify-between gap-2">
-        {invoice.status === "paid" ? (
-          <span className="flex items-center gap-1 text-xs font-semibold text-success">
-            <CheckCircle2 className="size-3.5" /> {t("Paid")}
-          </span>
-        ) : (
-          <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-bold text-warning">
-            {t("Unpaid")}
-          </span>
+    <a
+      href={`/invoice/${invoice.id}`}
+      target="_blank"
+      rel="noreferrer"
+      className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
+    >
+      <div className="min-w-0">
+        <p className="font-display text-[15px] font-semibold">{invoice.period}</p>
+        {invoice.invoiceNumber != null && (
+          <p className="font-mono text-xs text-muted-foreground">#{invoice.invoiceNumber}</p>
         )}
-        <Button asChild size="sm" variant="outline">
-          <a href={`/invoice/${invoice.id}`} target="_blank" rel="noreferrer">
-            {invoice.status === "paid" ? t("View invoice") : t("View & pay")}
-          </a>
-        </Button>
+        <p className="mt-1 text-sm font-semibold text-primary">
+          {paid ? t("View invoice") : t("View & pay")}
+        </p>
       </div>
-    </Card>
+      <div className="flex flex-col items-end gap-1.5">
+        <span className="font-display text-lg font-bold tabular">{money(invoice.amount)}</span>
+        <Pill tone={paid ? "sage" : "warning"}>{paid ? t("Paid") : t("Unpaid")}</Pill>
+      </div>
+    </a>
   )
 }
 
@@ -77,14 +70,14 @@ export function MyInvoicesPage() {
       <div className="flex flex-col gap-4 px-4 py-4">
         {invoices.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-16 text-center text-sm text-muted-foreground">
-            <FileText className="size-8 text-muted-foreground/50" />
+            <Icon name="receipt_long" className="text-[40px] text-muted-foreground/60" />
             <p>{t("No invoices yet - they'll show up here once your provider sends one.")}</p>
           </div>
         ) : (
           <>
             {unpaid.length > 0 && (
               <div className="flex flex-col gap-2">
-                <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <h3 className="font-display px-1 text-xl font-semibold">
                   {t("Unpaid")}
                 </h3>
                 {unpaid.map((invoice) => (
@@ -94,7 +87,7 @@ export function MyInvoicesPage() {
             )}
             {paid.length > 0 && (
               <div className="flex flex-col gap-2">
-                <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <h3 className="font-display px-1 text-xl font-semibold">
                   {t("Paid")}
                 </h3>
                 {paid.map((invoice) => (

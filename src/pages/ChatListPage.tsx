@@ -61,9 +61,9 @@ export function ChatListPage() {
       <div className="flex flex-col gap-2 px-4 py-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3">
         {threads.map(({ property, last, counterpart, unreadCount }) => (
           <Link key={property.id} to={`/chat/${property.id}`}>
-            <Card className="flex-row items-center gap-3 p-3">
-              <Avatar>
-                <AvatarFallback className="bg-primary/10 text-primary">
+            <Card className="flex-row items-center gap-3 p-4">
+              <Avatar className="size-12">
+                <AvatarFallback className="font-display bg-secondary font-semibold text-primary">
                   {counterpart!.name
                     .split(" ")
                     .map((n) => n[0])
@@ -72,7 +72,7 @@ export function ChatListPage() {
               </Avatar>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between">
-                  <p className={cn("font-semibold", unreadCount > 0 && "font-bold")}>
+                  <p className={cn("font-display text-[15px] font-semibold")}>
                     {counterpart!.name}
                   </p>
                   {last && (
@@ -98,12 +98,12 @@ export function ChatListPage() {
                   >
                     {last
                       ? last.photoUrl && !last.text
-                        ? "📷 Photo"
+                        ? `📷 ${t("Photo")}`
                         : last.text
                       : t("No messages yet")}
                   </p>
                   {unreadCount > 0 && (
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
+                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-destructive text-[11px] font-bold text-white">
                       {unreadCount > 9 ? "9+" : unreadCount}
                     </span>
                   )}
