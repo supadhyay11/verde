@@ -1,0 +1,21 @@
+name: Grant Storage rules access (one-off)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  grant:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Let Firebase Storage rules read the users collection
+        run: |
+          set -euo pipefail
+          P=$(gcloud projects describe verde-gardener-app --format='value(projectNumber)')
+          gcloud projects add-iam-policy-binding verde-gardener-app \
+            --member="serviceAccount:service-$P@gcp-sa-firebasestorage.iam.gserviceaccount.com" \
+            --role="roles/firebaserules.firestoreServiceAgent" --condition=None --quiet >/dev/null
+          echo "Granted."
