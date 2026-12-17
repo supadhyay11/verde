@@ -782,4 +782,5 @@ export const ES: Record<string, string> = {
   "Manage subscription": "Administrar suscripción",
   "Pay by card here, or subscribe in the Olivio app on your iPhone or Android phone.": "Paga con tarjeta aquí, o suscríbete en la app de Olivio en tu iPhone o Android.",
   "Card": "Tarjeta",
+  "Subscribe": "Suscribirse",
 }

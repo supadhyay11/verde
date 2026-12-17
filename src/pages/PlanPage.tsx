@@ -212,7 +212,7 @@ export function PlanPage() {
                     onClick={() => handleBuy(p.key)}
                     className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-deep-forest disabled:opacity-60"
                   >
-                    {busy === p.key ? t("Working…") : t("Subscribe with {store}", { store: storeLabel ?? "" })}
+                    {busy === p.key ? t("Working…") : t("Subscribe")}
                   </button>
                 ) : (
                   <button
@@ -221,7 +221,7 @@ export function PlanPage() {
                     onClick={() => handleBuy(p.key)}
                     className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-deep-forest disabled:opacity-60"
                   >
-                    {busy === p.key ? t("Working…") : t("Subscribe with card")}
+                    {busy === p.key ? t("Working…") : t("Subscribe")}
                   </button>
                 )}
               </div>
