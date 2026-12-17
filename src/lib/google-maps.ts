@@ -15,6 +15,30 @@ export type MapsLoad =
 
 let pending: Promise<MapsLoad> | null = null
 
+// Google reports a rejected key AFTER the map script has loaded (it paints its
+// own "Oops! Something went wrong" box) and names the reason only in the
+// browser console, so we read it from there and show it on the map screen.
+let lastMapsError: string | null = null
+const authListeners = new Set<(code: string) => void>()
+let consoleHooked = false
+
+function hookConsole() {
+  if (consoleHooked) return
+  consoleHooked = true
+  const orig = console.error
+  console.error = (...args: unknown[]) => {
+    const m = typeof args[0] === "string" ? /Maps JavaScript API error: (\w+)/.exec(args[0]) : null
+    if (m) lastMapsError = m[1]
+    orig.apply(console, args as [])
+  }
+}
+
+/** Calls back (with Google's reason code) if the key is rejected. Returns an unsubscribe. */
+export function onMapsAuthFailure(cb: (code: string) => void): () => void {
+  authListeners.add(cb)
+  return () => authListeners.delete(cb)
+}
+
 export function loadGoogleMaps(): Promise<MapsLoad> {
   if (pending) return pending
   const attempt = (async (): Promise<MapsLoad> => {
@@ -23,13 +47,17 @@ export function loadGoogleMaps(): Promise<MapsLoad> {
       const key = res.data?.key
       if (!key) return { ok: false, reason: "no-key" }
 
+      hookConsole()
       const w = window as any
       if (w.google?.maps) return { ok: true, google: w.google }
 
       await new Promise<void>((resolve, reject) => {
         w.__verdeMapsReady = () => resolve()
         // Called by Google itself when the key is rejected (wrong site, API not enabled...).
-        w.gm_authFailure = () => reject(new Error("maps auth failure"))
+        w.gm_authFailure = () => {
+          reject(new Error("maps auth failure"))
+          setTimeout(() => authListeners.forEach((cb) => cb(lastMapsError ?? "auth-failure")), 150)
+        }
         const script = document.createElement("script")
         script.src =
           "https://maps.googleapis.com/maps/api/js?" +

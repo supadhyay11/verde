@@ -1,7 +1,7 @@
 import { useT, tr } from "@/lib/i18n"
 import * as React from "react"
 import { Loader2, MapPinOff } from "lucide-react"
-import { loadGoogleMaps } from "@/lib/google-maps"
+import { loadGoogleMaps, onMapsAuthFailure } from "@/lib/google-maps"
 import type { LatLng } from "@/lib/route"
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -39,6 +39,16 @@ export function RouteMap({ stops, selectedId, ghostPath, origin, onSelect, class
   const onSelectRef = React.useRef(onSelect)
   const fitKeyRef = React.useRef<string | null>(null)
   onSelectRef.current = onSelect
+
+  // Google can reject the key after loading; show its reason in small print.
+  React.useEffect(
+    () =>
+      onMapsAuthFailure((code) => {
+        setDetail(code)
+        setState("failed")
+      }),
+    []
+  )
 
   // Load the API and create the map once.
   React.useEffect(() => {
