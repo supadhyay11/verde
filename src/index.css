@@ -1,32 +1,229 @@
 @import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans/index.css";
+@import "@fontsource-variable/instrument-sans/index.css";
+@import "@fontsource/source-code-pro/500.css";
+@import "@fontsource/source-code-pro/600.css";
 
-@theme {
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Public Sans", ui-sans-serif, system-ui, sans-serif;
-
-  --color-bg: #f6fbf5;
-  --color-surface: #ffffff;
-  --color-ink: #181d1a;
-  --color-muted: #5d665a;
-  --color-line: #dfe6dc;
-  --color-green: #2e7d32;
-  --color-green-dark: #0d631b;
-  --color-green-soft: #e3f1e2;
-  --color-sand: #eef2ec;
-  --color-danger: #ba1a1a;
+/* Material Symbols - a 14 KB subset holding only the icons the app uses
+   (see src/lib/icon-codepoints.ts). Rendered by <Icon/> in
+   src/components/olivio/Icon.tsx. */
+@font-face {
+  font-family: "Material Symbols Subset";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: block;
+  src: url("./assets/fonts/material-symbols-subset.woff2") format("woff2");
 }
 
-html, body, #root { height: 100%; }
-body {
-  margin: 0;
-  background: var(--color-bg);
-  color: var(--color-ink);
-  font-family: var(--font-body);
-  font-size: 18px;
-  line-height: 1.45;
-  -webkit-tap-highlight-color: transparent;
+@custom-variant dark (&:is(.dark *));
+
+/* Olivio design system ("Grove"): deep forest + action green on a warm
+   off-white canvas, 1px hairline borders, 16-20px card geometry.
+   Source of truth: the original Stitch export. */
+:root {
+  --radius: 0.75rem;
+
+  --background: #F7F8F5;
+  --foreground: #16231D;
+
+  --card: #FFFFFF;
+  --card-foreground: #16231D;
+
+  --popover: #FFFFFF;
+  --popover-foreground: #16231D;
+
+  --primary: #247A52;
+  --primary-foreground: #FFFFFF;
+
+  --secondary: #E7EFE8;
+  --secondary-foreground: #174C3C;
+
+  --muted: #EEF2EE;
+  --muted-foreground: #64736B;
+
+  --accent: #E7EFE8;
+  --accent-foreground: #174C3C;
+
+  --destructive: #CB4545;
+  --destructive-foreground: #FFFFFF;
+
+  --success: #247A52;
+  --success-foreground: #FFFFFF;
+
+  --warning: #D98A28;
+  --warning-foreground: #492900;
+
+  --border: #E2E8E3;
+  --input: #E2E8E3;
+  --ring: #247A52;
+
+  --deep-forest: #174C3C;
+  --info: #427CB9;
+  --error-container: #FFEDEB;
+  --on-error-container: #8C161D;
+  --warning-container: #FFEEE0;
+  --on-warning-container: #492900;
+  --info-container: #EAF1FF;
+  --on-info-container: #003259;
+
+  --brand-glow-1: #174C3C;
+  --brand-glow-2: #1F6548;
+  --brand-glow-3: #247A52;
+  --shadow-color: 150 20% 20%;
+  --font-sans: "Instrument Sans Variable", "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "Source Code Pro", ui-monospace, monospace;
 }
-h1, h2, h3, button { font-family: var(--font-display); }
-button { cursor: pointer; }
-button:disabled { cursor: default; opacity: .55; }
-:focus-visible { outline: 3px solid var(--color-green); outline-offset: 2px; }
+
+.dark {
+  --background: oklch(0.19 0.02 150);
+  --foreground: oklch(0.95 0.01 150);
+
+  --card: oklch(0.24 0.02 150);
+  --card-foreground: oklch(0.95 0.01 150);
+
+  --popover: oklch(0.24 0.02 150);
+  --popover-foreground: oklch(0.95 0.01 150);
+
+  --primary: oklch(0.68 0.1 150);
+  --primary-foreground: oklch(0.17 0.02 150);
+
+  --secondary: oklch(0.3 0.02 150);
+  --secondary-foreground: oklch(0.95 0.01 150);
+
+  --muted: oklch(0.28 0.02 150);
+  --muted-foreground: oklch(0.65 0.02 150);
+
+  --accent: oklch(0.32 0.05 150);
+  --accent-foreground: oklch(0.9 0.03 150);
+
+  --destructive: oklch(0.65 0.2 25);
+  --destructive-foreground: oklch(0.98 0.005 150);
+
+  --success: oklch(0.68 0.15 155);
+  --success-foreground: oklch(0.17 0.03 155);
+
+  --warning: oklch(0.78 0.15 80);
+  --warning-foreground: oklch(0.2 0.04 80);
+
+  --border: oklch(0.32 0.02 150);
+  --input: oklch(0.32 0.02 150);
+  --ring: oklch(0.55 0.08 150);
+
+  --brand-glow-1: oklch(0.3 0.1 150);
+  --brand-glow-2: oklch(0.4 0.12 160);
+  --brand-glow-3: oklch(0.48 0.12 160);
+  --shadow-color: 250 60% 4%;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-deep-forest: var(--deep-forest);
+  --color-info: var(--info);
+  --color-error-container: var(--error-container);
+  --color-on-error-container: var(--on-error-container);
+  --color-warning-container: var(--warning-container);
+  --color-on-warning-container: var(--on-warning-container);
+  --color-info-container: var(--info-container);
+  --color-on-info-container: var(--on-info-container);
+  --font-mono: var(--font-mono);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply overscroll-none;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+}
+
+@layer utilities {
+  .ms {
+    font-family: "Material Symbols Subset";
+    font-weight: 400;
+    font-style: normal;
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    line-height: 1;
+    text-transform: none;
+    letter-spacing: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    direction: ltr;
+    vertical-align: middle;
+    flex-shrink: 0;
+    font-variation-settings: "FILL" 0;
+    -webkit-font-smoothing: antialiased;
+  }
+  .ms-filled {
+    font-weight: 500;
+    font-variation-settings: "FILL" 1;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Soft, tinted elevation used on cards instead of a generic grey shadow -
+     reads as a lot more "designed" than shadow-sm/md at basically no cost. */
+  /* Olivio is flat: hairline borders instead of shadows. */
+  .shadow-elevated,
+  .shadow-elevated-lg {
+    box-shadow: none;
+  }
+  /* Brand gradient surface for hero cards / headers. */
+  .bg-brand-gradient {
+    background-color: #174C3C;
+  }
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Printed invoices: browsers skip background-color/gradient by default when
+   printing, which makes the navy header bar and filled payment buttons
+   disappear (white-on-white). Force exact color reproduction so the
+   service-provider print view matches what's shown on screen. */
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+}

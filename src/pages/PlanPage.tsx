@@ -1,0 +1,199 @@
+import * as React from "react"
+import { httpsCallable } from "firebase/functions"
+import { useT, locale } from "@/lib/i18n"
+import { TopBar } from "@/components/TopBar"
+import { Icon } from "@/components/olivio/Icon"
+import { Pill, Surface } from "@/components/olivio/ui"
+import { functions } from "@/lib/firebase"
+import { buyPlan, isNativeStoreApp, restorePurchases, storeName, type PlanKey } from "@/lib/store-purchases"
+
+interface TeamPlan {
+  plan: PlanKey
+  planName: string
+  maxTechnicians: number
+  used: number
+  trialEndsAt: string | null
+  status?: "trial" | "active" | "expired"
+  store?: "apple" | "google" | null
+  renewsAt?: string | null
+}
+
+const PLAN_CARDS: { key: PlanKey; name: string; price: string; techs: number }[] = [
+  { key: "pro", name: "Pro", price: "$39.99", techs: 3 },
+  { key: "premium", name: "Premium", price: "$69.99", techs: 10 },
+]
+
+function daysLeft(iso: string | null): number | null {
+  if (!iso) return null
+  return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000))
+}
+
+export function PlanPage() {
+  const t = useT()
+  const [info, setInfo] = React.useState<TeamPlan | null>(null)
+  const [busy, setBusy] = React.useState<string | null>(null)
+  const [message, setMessage] = React.useState<string | null>(null)
+  const native = isNativeStoreApp()
+  const store = storeName()
+  const storeLabel = store === "apple" ? "App Store" : store === "google" ? "Google Play" : null
+
+  const load = React.useCallback(() => {
+    httpsCallable<unknown, TeamPlan>(functions, "getTeamPlan")({})
+      .then((r) => setInfo(r.data))
+      .catch(() => setInfo(null))
+  }, [])
+  React.useEffect(load, [load])
+
+  const status = info?.status ?? "trial"
+  const left = daysLeft(info?.trialEndsAt ?? null)
+
+  async function handleBuy(plan: PlanKey) {
+    setBusy(plan)
+    setMessage(null)
+    const res = await buyPlan(plan)
+    setBusy(null)
+    if (res.ok) {
+      setMessage(t("Thanks! Your plan will update in a moment."))
+      setTimeout(load, 3000)
+    } else if (res.reason === "unavailable") {
+      setMessage(t("Subscriptions aren't switched on yet. You can keep using Verde during your free trial."))
+    } else if (res.reason === "error") {
+      setMessage(res.message ?? t("Something went wrong. Please try again."))
+    }
+  }
+
+  async function handleRestore() {
+    setBusy("restore")
+    setMessage(null)
+    const res = await restorePurchases()
+    setBusy(null)
+    if (res.ok) {
+      setMessage(t("Checked your purchases."))
+      load()
+    } else {
+      setMessage(
+        res.reason === "unavailable"
+          ? t("Subscriptions aren't switched on yet. You can keep using Verde during your free trial.")
+          : (res.message ?? t("Something went wrong. Please try again."))
+      )
+    }
+  }
+
+  return (
+    <div className="flex min-h-full flex-col bg-background pb-8">
+      <TopBar title={t("Plan")} showBack backTo="/profile" />
+      <div className="flex flex-col gap-4 px-4 py-4">
+        <Surface className="flex flex-col gap-3 p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs text-muted-foreground">{t("Your plan")}</p>
+              <h2 className="font-display text-2xl font-bold">{info ? info.planName : "…"}</h2>
+            </div>
+            <Pill tone={status === "active" ? "sage" : status === "expired" ? "error" : "info"}>
+              {status === "active" ? t("Active") : status === "expired" ? t("Trial ended") : t("Free trial")}
+            </Pill>
+          </div>
+          {status === "trial" && left !== null && (
+            <p className="text-sm text-muted-foreground">
+              {t("{n} days left in your free trial.", { n: left })}
+            </p>
+          )}
+          {status === "expired" && (
+            <p className="text-sm text-muted-foreground">{t("Your free trial has ended. Choose a plan to keep going.")}</p>
+          )}
+          {status === "active" && info?.renewsAt && (
+            <p className="text-sm text-muted-foreground">
+              {t("Renews {date}", {
+                date: new Date(info.renewsAt).toLocaleDateString(locale(), { month: "short", day: "numeric", year: "numeric" }),
+              })}
+              {info.store ? ` · ${info.store === "apple" ? "App Store" : "Google Play"}` : ""}
+            </p>
+          )}
+          {info && (
+            <div className="flex flex-col gap-1.5 border-t border-border pt-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">{t("Technicians")}</span>
+                <span className="tabular font-semibold">
+                  {info.used} / {info.maxTechnicians}
+                </span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-secondary">
+                <div
+                  className="h-full rounded-full bg-primary"
+                  style={{ width: `${Math.min(100, (info.used / info.maxTechnicians) * 100)}%` }}
+                />
+              </div>
+            </div>
+          )}
+        </Surface>
+
+        {message && (
+          <div className="flex items-center gap-2 rounded-lg border border-border bg-secondary p-3 text-sm font-medium text-secondary-foreground">
+            <Icon name="info" className="text-[18px]" /> {message}
+          </div>
+        )}
+
+        <section className="flex flex-col gap-3">
+          <h3 className="font-display text-xl font-semibold">{t("Choose a plan")}</h3>
+          {PLAN_CARDS.map((p) => {
+            const current = info?.plan === p.key && status === "active"
+            return (
+              <div key={p.key} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+                <div className="flex items-baseline justify-between">
+                  <h4 className="font-display text-lg font-semibold">{p.name}</h4>
+                  <p className="font-display text-lg font-bold tabular">
+                    {p.price}
+                    <span className="text-sm font-medium text-muted-foreground"> {t("/ month")}</span>
+                  </p>
+                </div>
+                <ul className="flex flex-col gap-1.5 text-sm">
+                  <li className="flex items-center gap-2">
+                    <Icon name="check" className="text-[18px] text-primary" />
+                    {t("Up to {n} technicians", { n: p.techs })}
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Icon name="check" className="text-[18px] text-primary" />
+                    {t("Every feature included")}
+                  </li>
+                </ul>
+                {current ? (
+                  <Pill tone="sage">{t("Your current plan")}</Pill>
+                ) : native ? (
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={() => handleBuy(p.key)}
+                    className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-deep-forest disabled:opacity-60"
+                  >
+                    {busy === p.key ? t("Working…") : t("Subscribe with {store}", { store: storeLabel ?? "" })}
+                  </button>
+                ) : null}
+              </div>
+            )
+          })}
+          {!native && (
+            <p className="rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">
+              {t("Subscriptions are managed in the Verde app on your iPhone or Android phone.")}
+            </p>
+          )}
+        </section>
+
+        {native && (
+          <div className="flex flex-col items-center gap-2 pt-2">
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={handleRestore}
+              className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary"
+            >
+              <Icon name="restore" className="text-[18px]" /> {t("Restore purchases")}
+            </button>
+            <p className="text-center text-xs text-muted-foreground">
+              {t("Payment is charged to your {store} account and renews monthly until cancelled in your {store} settings.", { store: storeLabel ?? "" })}
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
