@@ -23,7 +23,6 @@ export function InvoicePage() {
   const { invoiceId } = useParams()
   const [invoice, setInvoice] = React.useState<Invoice | null | undefined>(undefined)
   const [error, setError] = React.useState<string | null>(null)
-  const [copied, setCopied] = React.useState(false)
 
   React.useEffect(() => {
     if (!invoiceId) return
@@ -74,6 +73,20 @@ export function InvoicePage() {
     )
   }
 
+  return <InvoiceView invoice={invoice} />
+}
+
+function addDays15(day: string): string {
+  const [y, m, d] = day.split("-").map(Number)
+  return new Date(Date.UTC(y, m - 1, d + 15)).toISOString().slice(0, 10)
+}
+
+/** The customer-facing invoice. Used by the public /invoice/:id page and,
+ * with preview=true, by the "Preview" step when creating an invoice (so the
+ * gardener sees exactly what the customer will, Venmo/Zelle included). */
+export function InvoiceView({ invoice, preview = false }: { invoice: Invoice; preview?: boolean }) {
+  const t = useT()
+  const [copied, setCopied] = React.useState(false)
   const amountStr = invoice.amount.toLocaleString(locale(), {
     style: "currency",
     currency: "USD",
@@ -98,7 +111,7 @@ export function InvoicePage() {
   }
 
   return (
-    <div className="min-h-dvh bg-background pb-10">
+    <div className={(preview ? "" : "min-h-dvh ") + "bg-background pb-10"}>
       <div className="mx-auto flex max-w-lg items-center justify-between gap-3 px-4 py-4">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-deep-forest text-white">
@@ -112,9 +125,11 @@ export function InvoicePage() {
             {invoice.snapBusinessName || t("Garden Service Invoice")}
           </p>
         </div>
-        <div className="print:hidden">
-          <LanguageToggle />
-        </div>
+        {!preview && (
+          <div className="print:hidden">
+            <LanguageToggle />
+          </div>
+        )}
       </div>
 
       <div className="mx-auto flex max-w-lg flex-col gap-4 px-4">
@@ -133,6 +148,15 @@ export function InvoicePage() {
             </div>
             <Pill tone={paid ? "sage" : "warning"}>{paid ? t("Paid") : t("Unpaid")}</Pill>
           </div>
+          {!paid && (
+            <p className="text-sm text-muted-foreground">
+              {t("Due {date}", {
+                date: new Date(
+                  `${invoice.dueDate ?? addDays15(invoice.scheduledSendAt ?? invoice.createdAt.slice(0, 10))}T12:00:00`
+                ).toLocaleDateString(locale(), { month: "long", day: "numeric", year: "numeric" }),
+              })}
+            </p>
+          )}
           <div className="flex items-center justify-between border-t border-border pt-3 text-sm text-muted-foreground">
             <span>{t("Invoice")}</span>
             {invoice.invoiceNumber != null && (
@@ -237,6 +261,7 @@ export function InvoicePage() {
           </>
         )}
 
+        {!preview && (
         <button
           type="button"
           onClick={() => window.print()}
@@ -244,6 +269,7 @@ export function InvoicePage() {
         >
           <Icon name="print" className="text-[18px]" /> {t("Print")}
         </button>
+        )}
 
         <p className="px-2 text-center text-xs text-muted-foreground">
           {invoice.snapBusinessName ? t("Sent by {name}", { name: invoice.snapBusinessName }) : t("Thanks for your business!")}

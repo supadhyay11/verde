@@ -23,7 +23,7 @@ export function LoginPage() {
       await signInWithIdentifier(identifier, password)
       // Only follow an in-app path (starts with a single "/"), never a full URL.
       const from = (location.state as { from?: string } | null)?.from
-      navigate(from && /^\/(?!\/)/.test(from) ? from : "/jobs", { replace: true })
+      navigate(from && /^\/(?!\/)/.test(from) ? from : "/dashboard", { replace: true })
     } catch {
       // error state already set by signInWithIdentifier
     } finally {

@@ -143,7 +143,7 @@ export function SignUpPage() {
         website: website || undefined,
         hours: hours || undefined,
       })
-      navigate("/jobs", { replace: true })
+      navigate("/dashboard", { replace: true })
     } catch {
       // error state already set by signUp
     } finally {
@@ -164,7 +164,7 @@ export function SignUpPage() {
         phone: phone || undefined,
         inviteCode: inviteCode.trim(),
       })
-      navigate("/jobs", { replace: true })
+      navigate("/dashboard", { replace: true })
     } catch {
       // error state already set by signUp
     } finally {

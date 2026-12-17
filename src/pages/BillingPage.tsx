@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { InvoiceView } from "@/pages/InvoicePage"
 import { useJobsStore } from "@/lib/jobs-store"
 import { localTodayIso } from "@/lib/date"
 import type { Invoice, Property } from "@/types"
@@ -75,10 +76,11 @@ export function SendInvoiceForm({
 }: {
   property: Property
   onCancel: () => void
-  onCreated: (result: { propertyId: string; invoiceId: string; scheduled: boolean; recurring?: boolean }) => void
+  onCreated: (result: { propertyId: string; invoiceId: string; scheduled: boolean; recurring?: boolean; amount: number }) => void
 }) {
   const t = useT()
-  const { createInvoice, setRecurringInvoice } = useJobsStore()
+  const { createInvoice, setRecurringInvoice, business } = useJobsStore()
+  const [previewing, setPreviewing] = React.useState(false)
   const [amount, setAmount] = React.useState(
     property.monthlyRate != null ? String(property.monthlyRate) : ""
   )
@@ -105,23 +107,24 @@ export function SendInvoiceForm({
     setExtras((list) => list.map((e, idx) => (idx === i ? { ...e, ...patch } : e)))
   }
 
-  async function submit() {
+  /** Checks the form; returns what to create, or null after showing the error. */
+  function validate() {
     if (!amount.trim() || Number.isNaN(baseNum) || baseNum <= 0) {
       setError(t("Enter a valid amount."))
-      return
+      return null
     }
     const period = periodMode === "month" ? monthValueLabel(monthValue) : customPeriod.trim()
     if (periodMode === "month" && !monthValue) {
       setError(t("Pick a service month."))
-      return
+      return null
     }
     if (periodMode === "custom" && !period) {
       setError(t("Describe this invoice, e.g. \"One-time mulch and planting\"."))
-      return
+      return null
     }
     if (sendWhen === "date" && !scheduledDate) {
       setError(t("Pick a date to send this invoice."))
-      return
+      return null
     }
     const cleanExtras: { description: string; amount: number }[] = []
     for (const e of extras) {
@@ -129,12 +132,22 @@ export function SendInvoiceForm({
       const n = Number(e.amount)
       if (!e.description.trim() || Number.isNaN(n) || n <= 0) {
         setError(t("Each extra charge needs a description and an amount."))
-        return
+        return null
       }
       cleanExtras.push({ description: e.description.trim(), amount: n })
     }
     const scheduled = sendWhen === "date" && scheduledDate > localTodayIso()
     setError(null)
+    return { period, cleanExtras, scheduled }
+  }
+
+  async function submit() {
+    const v = validate()
+    if (!v) {
+      setPreviewing(false)
+      return
+    }
+    const { period, cleanExtras, scheduled } = v
     setSubmitting(true)
     try {
       const invoiceId = await createInvoice({
@@ -158,7 +171,13 @@ export function SendInvoiceForm({
           ...(notes.trim() ? { notes: notes.trim() } : {}),
         })
       }
-      onCreated({ propertyId: property.id, invoiceId, scheduled, recurring: repeats })
+      onCreated({
+        propertyId: property.id,
+        invoiceId,
+        scheduled,
+        recurring: repeats,
+        amount: baseNum + cleanExtras.reduce((sum, e) => sum + e.amount, 0),
+      })
     } catch (err) {
       setError(err instanceof Error ? err.message : t("Couldn't create that invoice."))
     } finally {
@@ -315,16 +334,83 @@ export function SendInvoiceForm({
           <span className="font-display text-lg font-bold tabular">{money(total)}</span>
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
-        <Button type="button" disabled={submitting} onClick={submit}>
-          {submitting
-            ? t("Working...")
-            : repeats
-              ? t("Start monthly invoices")
-              : sendWhen === "date"
-                ? t("Schedule invoice")
-                : t("Create & send")}
+        <Button
+          type="button"
+          disabled={submitting}
+          onClick={() => {
+            if (validate()) setPreviewing(true)
+          }}
+        >
+          {t("Preview invoice")}
         </Button>
       </div>
+      {previewing && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-background">
+          <div className="flex items-center justify-between border-b border-border px-4 py-3">
+            <p className="font-display text-[17px] font-semibold">{t("Invoice preview")}</p>
+            <button type="button" aria-label={t("Close")} onClick={() => setPreviewing(false)}>
+              <X className="size-5 text-muted-foreground" />
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="pointer-events-none">
+              <InvoiceView
+                preview
+                invoice={{
+                  id: "preview",
+                  businessId: property.businessId,
+                  propertyId: property.id,
+                  ownerId: property.ownerId ?? null,
+                  amount: total,
+                  period: periodMode === "month" ? monthValueLabel(monthValue) : customPeriod.trim(),
+                  status: "unpaid",
+                  createdAt: new Date().toISOString(),
+                  scheduledSendAt: sendWhen === "date" ? scheduledDate : undefined,
+                  invoiceNumber: business?.nextInvoiceNumber,
+                  notes: notes.trim() || undefined,
+                  extraCharges: extras
+                    .filter((e) => e.description.trim() && Number(e.amount) > 0)
+                    .map((e) => ({ description: e.description.trim(), amount: Number(e.amount) })),
+                  snapCustomerName: property.customerName,
+                  snapAddress: property.address,
+                  snapBusinessName: business?.name,
+                  snapBusinessPhone: business?.phone,
+                  snapBusinessLogoUrl: business?.logoUrl,
+                  snapVenmoUsername: business?.venmoUsername,
+                  snapZelleContact: business?.zelleContact,
+                }}
+              />
+            </div>
+            {!business?.venmoUsername && !business?.zelleContact && (
+              <p className="mx-4 mb-4 rounded-lg border border-border bg-secondary p-3 text-sm">
+                {t("Add your Venmo and Zelle in Profile so customers can pay from the invoice.")}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-col gap-2 border-t border-border bg-card p-4">
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            <p className="text-center text-xs text-muted-foreground">
+              {property.email || property.phone
+                ? t("Sends to the customer by email{text}.", { text: property.phone ? t(" and lets you text it") : "" })
+                : t("This customer has no email or phone on file.")}
+            </p>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" className="flex-1" onClick={() => setPreviewing(false)}>
+                {t("Edit")}
+              </Button>
+              <Button type="button" className="flex-1" disabled={submitting} onClick={submit}>
+                {submitting
+                  ? t("Working...")
+                  : repeats
+                    ? t("Start monthly invoices")
+                    : sendWhen === "date"
+                      ? t("Schedule invoice")
+                      : t("Create & send")}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </Card>
   )
 }

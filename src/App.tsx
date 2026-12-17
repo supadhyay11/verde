@@ -63,7 +63,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 // they land on the URL directly rather than through the nav.
 function RequireBizAdmin({ children }: { children: ReactNode }) {
   const { user } = useAuth()
-  if (user && !isBizAdmin(user)) return <Navigate to="/jobs" replace />
+  if (user && !isBizAdmin(user)) return <Navigate to="/dashboard" replace />
   return <>{children}</>
 }
 
@@ -173,7 +173,7 @@ export default function App() {
         <Route path="/verify-email" element={<VerifyEmailScreen />} />
         <Route path="/support" element={<SupportPage />} />
       </Route>
-      <Route path="*" element={<Navigate to="/jobs" replace />} />
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   )
 }

@@ -138,7 +138,8 @@ export type JobStatus = "pending" | "in-progress" | "completed" | "scheduled"
 export type ServiceType =
   | "Full Service"
   | "Lawn Mowing"
-  | "Garden Maintenance"
+  | "Weekly Garden Service"
+  | "Garden Maintenance" // legacy name, still on older visits
   | "Hedge & Shrub Trimming"
   | "Seasonal Cleanup"
   | "One-Time Visit"
@@ -340,6 +341,9 @@ export interface Invoice {
    * so every payment/total calculation stays correct without knowing about
    * them; the service line is amount minus these. */
   extraCharges?: { description: string; amount: number }[]
+  /** "YYYY-MM-DD" the invoice is due (send day + 15 days), set at creation so the
+   * invoice page, the PDF and the text all show the same date. */
+  dueDate?: string
   /** Set by the Cloud Function the moment the PDF invoice email actually
    * goes out - either immediately on creation, or later by the daily
    * scheduled-invoice sender once scheduledSendAt arrives. Undefined

@@ -56,5 +56,5 @@ export const invoices = [
   inv("i5", "p5", 1043, 120, "January 2027", "unpaid", { scheduledSendAt: offset(5), sentAt: undefined }),
 ]
 
-export const business = { id: B, name: "Reyes Gardens", ownerUid: "u1", nextInvoiceNumber: 1044 }
+export const business = { id: B, name: "Reyes Gardens", ownerUid: "u1", nextInvoiceNumber: 1044, phone: "(925) 555-0142", venmoUsername: "Reyes-Gardens", zelleContact: "pay@reyesgardens.com" }
 export const messages: unknown[] = []

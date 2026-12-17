@@ -7,17 +7,19 @@ import { Pill, PillButton, Surface } from "@/components/olivio/ui"
 import { EditInvoiceForm, SendInvoiceForm } from "@/pages/BillingPage"
 import { invoiceNumberLabel, invoiceState, invoiceStateLabel, money } from "@/lib/invoice-view"
 import { useJobsStore } from "@/lib/jobs-store"
+import { invoiceTextMessage, smsLink } from "@/lib/invite"
 
 // Billing for one customer: what they owe, what they've paid, and every
 // invoice with a way to send a new one. Reached from the Billing tab.
 export function CustomerBillingPage() {
   const t = useT()
   const { id } = useParams()
-  const { getProperty, invoices, setRecurringInvoice } = useJobsStore()
+  const { getProperty, invoices, setRecurringInvoice, business } = useJobsStore()
   const property = id ? getProperty(id) : undefined
   const [showSend, setShowSend] = React.useState(false)
   const [editingId, setEditingId] = React.useState<string | null>(null)
   const [note, setNote] = React.useState<string | null>(null)
+  const [lastInvoice, setLastInvoice] = React.useState<{ id: string; amount: number } | null>(null)
 
   const list = React.useMemo(
     () =>
@@ -132,12 +134,31 @@ export function CustomerBillingPage() {
           </div>
         )}
 
+        {lastInvoice && property.phone && (
+          <a
+            href={smsLink(
+              property.phone,
+              invoiceTextMessage(
+                property.language ?? "en",
+                property.customerName,
+                business?.name ?? "",
+                money(lastInvoice.amount),
+                `${window.location.origin}/invoice/${lastInvoice.id}`
+              )
+            )}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border bg-card px-5 text-sm font-semibold text-primary"
+          >
+            <Icon name="send" className="text-[18px]" /> {t("Text this invoice to {name}", { name: property.customerName })}
+          </a>
+        )}
+
         {showSend && (
           <SendInvoiceForm
             property={property}
             onCancel={() => setShowSend(false)}
-            onCreated={({ scheduled: wasScheduled, recurring }) => {
+            onCreated={({ scheduled: wasScheduled, recurring, invoiceId, amount }) => {
               setShowSend(false)
+              setLastInvoice({ id: invoiceId, amount })
               setNote(
                 recurring
                   ? t("Monthly invoices are on. The first one is created.")

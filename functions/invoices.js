@@ -1,4 +1,5 @@
 const { L } = require("./lang")
+const { sendInvoiceText } = require("./sms")
 const { onDocumentCreated } = require("firebase-functions/v2/firestore")
 const { onSchedule } = require("firebase-functions/v2/scheduler")
 const { defineSecret } = require("firebase-functions/params")
@@ -114,7 +115,10 @@ async function buildInvoicePdf(invoice) {
       day: "numeric",
       year: "numeric",
     })
-    const dueDateObj = new Date(invoiceDateObj.getTime() + 15 * 24 * 60 * 60 * 1000)
+    // The due date saved on the invoice; older invoices fall back to 15 days after sending.
+    const dueDateObj = invoice.dueDate
+      ? new Date(`${invoice.dueDate}T12:00:00Z`)
+      : new Date(invoiceDateObj.getTime() + 15 * 24 * 60 * 60 * 1000)
     const dueDate = dueDateObj.toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
@@ -475,6 +479,16 @@ exports.sendScheduledInvoices = onSchedule(
         await sendInvoicePdfEmail({ apiKey, from, invoice, invoiceId: invoiceDoc.id })
       } catch (err) {
         console.error(`Failed to send scheduled invoice ${invoiceDoc.id}`, err)
+        continue
+      }
+      // Text it too, on the same day as the email - only invoices flagged at
+      // creation, and never one that was already texted.
+      if (invoice.smsOnScheduledDay && !invoice.smsSentAt) {
+        try {
+          await sendInvoiceText({ invoice, invoiceId: invoiceDoc.id })
+        } catch (err) {
+          console.error(`Failed to text scheduled invoice ${invoiceDoc.id}`, err)
+        }
       }
     }
   }
@@ -601,6 +615,7 @@ exports.generateRecurringInvoices = onSchedule(
             status: "unpaid",
             createdAt: new Date().toISOString(),
             notes: rule.notes || "Monthly invoice",
+            dueDate: new Date(Date.UTC(runDate.getUTCFullYear(), runDate.getUTCMonth(), runDate.getUTCDate() + 15)).toISOString().slice(0, 10),
             snapCustomerName: property.customerName ?? null,
             snapLanguage: property.language ?? "en",
             snapCustomerEmail: property.email ?? null,

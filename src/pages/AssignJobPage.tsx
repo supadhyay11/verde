@@ -14,9 +14,9 @@ import { BASE_TASKS, extraTasksFor } from "@/lib/tasks"
 import type { RecurrenceRule, ServiceType } from "@/types"
 
 const SERVICE_TYPES: ServiceType[] = [
+  "Weekly Garden Service",
   "Full Service",
   "Lawn Mowing",
-  "Garden Maintenance",
   "Hedge & Shrub Trimming",
   "Seasonal Cleanup",
   "One-Time Visit",
@@ -50,8 +50,12 @@ export function AssignJobPage() {
   // Blank forces an explicit choice, same as the date field beside it.
   const [time, setTime] = React.useState("")
   const [serviceType, setServiceType] = React.useState<ServiceType>(
-    "Garden Maintenance"
+    "Weekly Garden Service"
   )
+  // How often the visit repeats. Weekly service defaults to every week (the
+  // most common setup); anything else defaults to a single visit. Either can
+  // be changed with the Repeat chips.
+  const [repeatChoice, setRepeatChoice] = React.useState<RecurrenceRule | null>(null)
   const [extraTasks, setExtraTasks] = React.useState<Record<string, boolean>>({})
   const [submitting, setSubmitting] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -61,7 +65,7 @@ export function AssignJobPage() {
   }, [properties, propertyId])
 
   const recurrence: RecurrenceRule =
-    serviceType === "Garden Maintenance" ? "weekly" : "none"
+    repeatChoice ?? (serviceType === "Weekly Garden Service" ? "weekly" : "none")
 
   const selectedProperty = properties.find((p) => p.id === propertyId)
   const availableExtraTasks = extraTasksFor(selectedProperty?.hasSpa)
@@ -213,7 +217,10 @@ export function AssignJobPage() {
                 key={s}
                 type="button"
                 aria-pressed={serviceType === s}
-                onClick={() => setServiceType(s)}
+                onClick={() => {
+                  setServiceType(s)
+                  setRepeatChoice(null)
+                }}
                 className={cn(
                   "min-h-10 rounded-full px-4 text-[13px] font-medium transition-colors",
                   serviceType === s
@@ -227,11 +234,40 @@ export function AssignJobPage() {
           </div>
         </Surface>
 
-        {recurrence !== "none" && (
-          <p className="flex items-center gap-2 rounded-xl bg-secondary px-4 py-3 text-sm text-primary"><Icon name="autorenew" className="text-[18px]" />
-            {t("This will automatically repeat")} {recurrence} {t("— the next visit is scheduled as soon as this one is marked complete.")}
-          </p>
-        )}
+        <Surface className="space-y-2.5">
+          <span className="text-sm font-semibold text-muted-foreground">{t("Repeat")}</span>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ["weekly", "Every week"],
+                ["biweekly", "Every 2 weeks"],
+                ["monthly", "Every month"],
+                ["none", "Just once"],
+              ] as [RecurrenceRule, string][]
+            ).map(([rule, label]) => (
+              <button
+                key={rule}
+                type="button"
+                aria-pressed={recurrence === rule}
+                onClick={() => setRepeatChoice(rule)}
+                className={cn(
+                  "min-h-10 rounded-full px-4 text-[13px] font-medium transition-colors",
+                  recurrence === rule
+                    ? "bg-primary text-primary-foreground"
+                    : "border border-border bg-card text-muted-foreground"
+                )}
+              >
+                {t(label)}
+              </button>
+            ))}
+          </div>
+          {recurrence !== "none" && (
+            <p className="flex items-center gap-2 text-sm text-primary">
+              <Icon name="autorenew" className="text-[18px]" />
+              {t("The next visit is scheduled automatically as soon as this one is marked complete.")}
+            </p>
+          )}
+        </Surface>
 
         <Surface className="space-y-2.5">
           <span className="text-sm font-semibold text-muted-foreground">{t("Anything else needed this visit? (optional)")}</span>

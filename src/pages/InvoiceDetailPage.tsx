@@ -6,6 +6,7 @@ import { Icon } from "@/components/olivio/Icon"
 import { Pill, Surface } from "@/components/olivio/ui"
 import { useJobsStore } from "@/lib/jobs-store"
 import { invoiceNumberLabel, invoiceState, invoiceStateLabel, money } from "@/lib/invoice-view"
+import { invoiceTextMessage, smsLink } from "@/lib/invite"
 
 /** One invoice, Olivio-style: who/what, balance, line items, and the actions a
  * gardener needs (mark paid by Zelle/Venmo/cash, share the link, delete). */
@@ -16,7 +17,7 @@ export function InvoiceDetailPage() {
   const { invoices, getProperty, markInvoicePaid, deleteInvoice } = useJobsStore()
   const invoice = invoices.find((i) => i.id === id)
   const [busy, setBusy] = React.useState(false)
-  const [message, setMessage] = React.useState<string | null>(null)
+  const [message] = React.useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = React.useState(false)
 
   if (!invoice) {
@@ -43,18 +44,19 @@ export function InvoiceDetailPage() {
     }
   }
 
-  async function share() {
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: t("Invoice"), url: link })
-        return
-      }
-      await navigator.clipboard.writeText(link)
-      setMessage(t("Invoice link copied"))
-    } catch {
-      setMessage(link)
-    }
-  }
+  // Opens the phone's Messages app with the invoice link ready to send to the customer.
+  const textHref = invoice?.snapCustomerPhone
+    ? smsLink(
+        invoice.snapCustomerPhone,
+        invoiceTextMessage(
+          invoice.snapLanguage ?? "en",
+          invoice.snapCustomerName ?? "",
+          invoice.snapBusinessName ?? "",
+          money(invoice.amount),
+          link
+        )
+      )
+    : null
 
   async function remove() {
     if (!invoice) return
@@ -145,8 +147,17 @@ export function InvoiceDetailPage() {
         </Surface>
 
         <div className="flex gap-2">
-          <button type="button" className={secondary} onClick={share}>
-            <Icon name="link" className="text-[20px]" /> {t("Share link")}
+          {textHref && (
+            <a href={textHref} className={secondary}>
+              <Icon name="send" className="text-[20px]" /> {t("Text invoice")}
+            </a>
+          )}
+          <button
+            type="button"
+            className={secondary}
+            onClick={() => window.open(`/invoice/${invoice.id}`, "_blank")}
+          >
+            <Icon name="visibility" className="text-[20px]" /> {t("Preview")}
           </button>
           <button
             type="button"

@@ -41,3 +41,16 @@ export function smsLink(phone: string, body: string): string {
   const separator = IS_IOS ? "&" : "?"
   return `sms:${phone}${separator}body=${encodeURIComponent(body)}`
 }
+
+/** The text message that goes with an invoice link. */
+export function invoiceTextMessage(
+  lang: "en" | "es",
+  customer: string,
+  business: string,
+  amount: string,
+  link: string
+): string {
+  return lang === "es"
+    ? `Hola ${customer}, su factura de ${business} por ${amount} está lista: ${link}`
+    : `Hi ${customer}, your invoice from ${business} for ${amount} is ready: ${link}`
+}

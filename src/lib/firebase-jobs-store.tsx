@@ -21,6 +21,7 @@ import { jobPhotos } from "@/lib/photos"
 import { db, storage } from "@/lib/firebase"
 import { useAuth, randomInviteCode } from "@/lib/firebase-auth-context"
 import { BASE_TASKS } from "@/lib/tasks"
+import { localTodayIso } from "@/lib/date"
 import type { AppUser, Business, ChatMessage, Invoice, Property, ServiceJob } from "@/types"
 
 interface AddCustomerInput {
@@ -117,6 +118,12 @@ function stripUndefined<T extends object>(obj: T): T {
     if (result[key] === undefined) delete result[key]
   }
   return result
+}
+
+/** "YYYY-MM-DD" plus whole days. */
+function addDaysIso(day: string, days: number): string {
+  const [y, m, d] = day.split("-").map(Number)
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
 }
 
 function nextOccurrenceDate(dateStr: string, rule: ServiceJob["recurrence"]) {
@@ -508,6 +515,7 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
           status: "unpaid" as const,
           createdAt: new Date().toISOString(),
           scheduledSendAt: input.scheduledSendAt || undefined,
+          dueDate: addDaysIso(input.scheduledSendAt || localTodayIso(), 15),
           extraCharges: input.extraCharges && input.extraCharges.length > 0 ? input.extraCharges : undefined,
           sentByUid: user?.id ?? null,
           sentByName: user?.name ?? null,

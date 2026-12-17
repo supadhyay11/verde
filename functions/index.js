@@ -12,6 +12,7 @@ initializeApp()
 // this app doesn't use).
 const { onInvoiceCreatedSendEmail, autoGenerateMonthlyInvoices, sendScheduledInvoices, generateRecurringInvoices } = require("./invoices")
 exports.onInvoiceCreatedSendEmail = onInvoiceCreatedSendEmail
+exports.onInvoiceCreatedSendSms = require("./sms").onInvoiceCreatedSendSms
 exports.generateRecurringInvoices = generateRecurringInvoices
 exports.autoGenerateMonthlyInvoices = autoGenerateMonthlyInvoices
 exports.sendScheduledInvoices = sendScheduledInvoices

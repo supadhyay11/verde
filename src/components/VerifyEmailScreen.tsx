@@ -82,7 +82,7 @@ export function VerifyEmailScreen({ required = false }: { required?: boolean }) 
 
   // Once verified (here or in another tab), move on.
   React.useEffect(() => {
-    if (emailVerified === true && !required) navigate("/jobs", { replace: true })
+    if (emailVerified === true && !required) navigate("/dashboard", { replace: true })
   }, [emailVerified, required, navigate])
 
   async function handleVerify(e: React.FormEvent) {
@@ -95,7 +95,7 @@ export function VerifyEmailScreen({ required = false }: { required?: boolean }) 
       const d = res.data
       if (d.ok) {
         await refreshEmailVerified()
-        if (!required) navigate("/jobs", { replace: true })
+        if (!required) navigate("/dashboard", { replace: true })
       } else if (d.reason === "wrong-code") {
         setMessage(tr(d.attemptsLeft === 1 ? "That code isn't right. {n} try left." : "That code isn't right. {n} tries left.", { n: d.attemptsLeft ?? 0 }))
       } else {
@@ -216,7 +216,7 @@ export function VerifyEmailScreen({ required = false }: { required?: boolean }) 
           ) : (
             <button
               type="button"
-              onClick={() => navigate("/jobs")}
+              onClick={() => navigate("/dashboard")}
               className="text-muted-foreground underline underline-offset-2"
             >
               {t("Not now")}
