@@ -2,15 +2,7 @@ import { useT, locale, tr } from "@/lib/i18n"
 import * as React from "react"
 import { Link } from "react-router-dom"
 import {
-  Calendar,
-  CalendarX,
-  ChevronDown,
-  ChevronUp,
   FileText,
-  Pencil,
-  Printer,
-  Send,
-  Trash2,
   X,
 } from "lucide-react"
 import { TopBar } from "@/components/TopBar"
@@ -42,7 +34,7 @@ function monthValueLabel(value: string): string {
 
 // Full date + time, e.g. "Oct 18, 2026, 2:30 PM" - used for sentAt/
 // paidAt, which are ISO timestamps (not just a date).
-function formatSentAt(iso: string): string {
+export function formatSentAt(iso: string): string {
   return new Date(iso).toLocaleString(locale(), {
     month: "short",
     day: "numeric",
@@ -54,7 +46,7 @@ function formatSentAt(iso: string): string {
 
 // scheduledSendAt is a plain "YYYY-MM-DD" string with no time component -
 // parsed as a local date (not UTC) to avoid an off-by-one day.
-function formatScheduledDate(ymd: string): string {
+export function formatScheduledDate(ymd: string): string {
   const [y, m, d] = ymd.split("-").map(Number)
   return new Date(y, m - 1, d).toLocaleDateString(locale(), {
     month: "short",
@@ -66,7 +58,7 @@ function formatScheduledDate(ymd: string): string {
 /** What one property's billing currently looks like, derived from its
  * invoice history - used both for the summary stats at the top and the
  * status badge on each customer row. */
-function propertyBillingStatus(invoices: Invoice[]) {
+export function propertyBillingStatus(invoices: Invoice[]) {
   if (invoices.length === 0) return { label: tr("No invoices yet"), tone: "muted" as const }
   const latest = invoices[0]
   if (latest.scheduledSendAt && !latest.sentAt) {
@@ -76,7 +68,7 @@ function propertyBillingStatus(invoices: Invoice[]) {
   return { label: tr("Unpaid"), tone: "destructive" as const }
 }
 
-function SendInvoiceForm({
+export function SendInvoiceForm({
   property,
   onCancel,
   onCreated,
@@ -245,7 +237,7 @@ function SendInvoiceForm({
   )
 }
 
-function EditInvoiceForm({
+export function EditInvoiceForm({
   invoice,
   onCancel,
   onSaved,
@@ -394,248 +386,15 @@ function EditInvoiceForm({
   )
 }
 
-function CustomerBillingRow({
-  property,
-  invoices,
-  onInvoiceCreated,
-}: {
-  property: Property
-  invoices: Invoice[]
-  onInvoiceCreated: (result: { propertyId: string; invoiceId: string; scheduled: boolean }) => void
-}) {
-  const t = useT()
-  const { markInvoicePaid, deleteInvoice } = useJobsStore()
-  const [open, setOpen] = React.useState(false)
-  const [showInvoiceForm, setShowInvoiceForm] = React.useState(false)
-  const [editingInvoiceId, setEditingInvoiceId] = React.useState<string | null>(null)
-  const sorted = React.useMemo(
-    () => invoices.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [invoices]
-  )
-  const status = propertyBillingStatus(sorted)
-  // Excludes invoices that are scheduled for a future send date but
-  // haven't actually gone out yet - the customer doesn't know about
-  // those, so they shouldn't count as money owed yet.
-  const unpaidTotal = sorted
-    .filter((i) => i.status !== "paid" && !(i.scheduledSendAt && !i.sentAt))
-    .reduce((sum, i) => sum + i.amount, 0)
-
-  return (
-    <Card className="gap-2 p-4">
-      <button
-        type="button"
-        className="flex w-full items-start justify-between text-left"
-        onClick={() => setOpen((v) => !v)}
-      >
-        <div>
-          <p className="font-bold">{property.customerName}</p>
-          <p className="text-xs text-muted-foreground">
-            {property.monthlyRate != null
-              ? t("{amount} / month", { amount: money(property.monthlyRate) })
-              : t("No monthly rate set")}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span
-            className={
-              "rounded-full px-2 py-1 text-xs font-medium " +
-              (status.tone === "success"
-                ? "bg-success/10 text-success"
-                : status.tone === "destructive"
-                  ? "bg-destructive/10 text-destructive"
-                  : status.tone === "info"
-                    ? "bg-primary/10 text-primary"
-                    : "bg-muted text-muted-foreground")
-            }
-          >
-            {status.label}
-          </span>
-          {open ? (
-            <ChevronUp className="size-4 text-muted-foreground" />
-          ) : (
-            <ChevronDown className="size-4 text-muted-foreground" />
-          )}
-        </div>
-      </button>
-
-      {unpaidTotal > 0 && (
-        <p className="text-xs text-muted-foreground">{money(unpaidTotal)} {t("outstanding")}</p>
-      )}
-
-      {showInvoiceForm ? (
-        <SendInvoiceForm
-          property={property}
-          onCancel={() => setShowInvoiceForm(false)}
-          onCreated={(result) => {
-            setShowInvoiceForm(false)
-            setOpen(true)
-            onInvoiceCreated(result)
-          }}
-        />
-      ) : (
-        <Button variant="outline" size="sm" onClick={() => setShowInvoiceForm(true)}>
-          <Send className="size-3.5" /> {t("Send Invoice")}
-        </Button>
-      )}
-
-      {open && (
-        <div className="flex flex-col gap-1.5 pt-1">
-          {sorted.length === 0 && (
-            <p className="py-2 text-xs text-muted-foreground">{t("No invoices sent to this customer yet.")}</p>
-          )}
-          {sorted.map((inv) => {
-            const pendingSend = Boolean(inv.scheduledSendAt && !inv.sentAt)
-            if (editingInvoiceId === inv.id) {
-              return (
-                <EditInvoiceForm
-                  key={inv.id}
-                  invoice={inv}
-                  onCancel={() => setEditingInvoiceId(null)}
-                  onSaved={() => setEditingInvoiceId(null)}
-                />
-              )
-            }
-            return (
-              <div
-                key={inv.id}
-                className="flex items-center justify-between gap-2 rounded-md border bg-muted/40 px-3 py-2.5 text-xs"
-              >
-                <div className="flex flex-col gap-1">
-                  <p className="text-sm font-semibold">
-                    {inv.invoiceNumber != null ? t("Invoice #{n}", { n: inv.invoiceNumber }) : t("Invoice")}
-                    {" · "}
-                    {inv.period} · {money(inv.amount)}
-                  </p>
-                  <p
-                    className={
-                      "flex items-center gap-1 " +
-                      (pendingSend
-                        ? "text-primary"
-                        : inv.status === "paid"
-                          ? "text-success"
-                          : "text-muted-foreground")
-                    }
-                  >
-                    {pendingSend ? (
-                      <>
-                        <Calendar className="size-3" /> {t("Scheduled to send")}{" "}
-                        {formatScheduledDate(inv.scheduledSendAt!)} {t("as a PDF")}
-                      </>
-                    ) : inv.status === "paid" ? (
-                      t("Marked as paid")
-                    ) : (
-                      t("Sent · not yet paid")
-                    )}
-                  </p>
-                  <p className="text-muted-foreground">
-                    {pendingSend
-                      ? inv.sentByName
-                        ? t("Set up by {name}", { name: inv.sentByName })
-                        : t("Set up automatically")
-                      : inv.sentAt
-                        ? (inv.sentByName ? t("Sent {when} by {name}", { when: formatSentAt(inv.sentAt), name: inv.sentByName }) : t("Sent {when} automatically", { when: formatSentAt(inv.sentAt) }))
-                        : t("Not sent yet")}
-                  </p>
-                  {inv.status === "paid" && inv.paidAt && (
-                    <p className="text-success">{t("Paid")} {formatSentAt(inv.paidAt)}</p>
-                  )}
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => window.open(`/invoice/${inv.id}`, "_blank")}
-                    aria-label={t("Print invoice")}
-                    title={t("Print invoice")}
-                  >
-                    <Printer className="size-3.5" />
-                  </Button>
-                  {inv.status !== "paid" && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setEditingInvoiceId(inv.id)}
-                      aria-label={t("Edit invoice")}
-                      title={t("Edit invoice")}
-                    >
-                      <Pencil className="size-3.5" />
-                    </Button>
-                  )}
-                  {!pendingSend && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive hover:text-destructive"
-                      aria-label={t("Delete invoice")}
-                      title={t("Delete invoice")}
-                      onClick={() => {
-                        const warning =
-                          inv.status === "paid"
-                            ? t("Permanently delete invoice #{n}? It's marked paid, so deleting it will also reduce your reported revenue totals. This can't be undone.", { n: inv.invoiceNumber ?? "" })
-                            : t("Permanently delete invoice #{n}? This can't be undone.", { n: inv.invoiceNumber ?? "" })
-                        if (window.confirm(warning)) {
-                          deleteInvoice(inv.id)
-                        }
-                      }}
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  )}
-                  {pendingSend && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            t("Cancel this scheduled invoice? It hasn't been sent yet, so canceling removes it completely.")
-                          )
-                        ) {
-                          deleteInvoice(inv.id)
-                        }
-                      }}
-                      aria-label={t("Cancel scheduled invoice")}
-                      title={t("Cancel scheduled invoice")}
-                    >
-                      <CalendarX className="size-3.5" />
-                    </Button>
-                  )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => markInvoicePaid(inv.id, inv.status !== "paid")}
-                  >
-                    {t("Mark")} {inv.status === "paid" ? t("Unpaid") : t("Paid")}
-                  </Button>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      )}
-    </Card>
-  )
-}
-
-type BillingView = "invoices" | "customers"
+type BillingView = "customers" | "invoices"
 type InvoiceFilter = "all" | "unpaid" | "paid" | "scheduled"
 
 export function BillingPage() {
   const t = useT()
   const { properties, invoices, getProperty } = useJobsStore()
-  const [view, setView] = React.useState<BillingView>("invoices")
+  const [view, setView] = React.useState<BillingView>("customers")
   const [filter, setFilter] = React.useState<InvoiceFilter>("all")
   const [search, setSearch] = React.useState("")
-  const [note, setNote] = React.useState<string | null>(null)
-
-  function handleInvoiceCreated({ scheduled }: { propertyId: string; invoiceId: string; scheduled: boolean }) {
-    setNote(
-      scheduled
-        ? t("Invoice created - it'll email as a PDF automatically on the date you chose.")
-        : t("Invoice created and emailed as a PDF.")
-    )
-  }
 
   const invoicesByProperty = React.useMemo(() => {
     const map = new Map<string, Invoice[]>()
@@ -672,26 +431,11 @@ export function BillingPage() {
       .sort((a, b) => a.customerName.localeCompare(b.customerName))
   }, [properties, search])
 
-  const linkCls =
-    "flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-secondary/40"
-
   return (
     <div className="flex min-h-full flex-col bg-background pb-6">
-      <TopBar title={t("Business")} />
+      <TopBar title={t("Billing")} />
 
       <div className="flex flex-col gap-4 px-4 pt-2 pb-4">
-        <div className="flex flex-wrap gap-2">
-          <Link to="/team" className={linkCls}>
-            <Icon name="groups" className="text-[20px]" /> {t("Team")}
-          </Link>
-          <Link to="/profile" className={linkCls}>
-            <Icon name="settings" className="text-[20px]" /> {t("Settings")}
-          </Link>
-          <Link to="/referrals" className={linkCls}>
-            <Icon name="person_add" className="text-[20px]" /> {t("Referrals")}
-          </Link>
-        </div>
-
         <Surface className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
             <span className="text-[13px] leading-[18px] text-muted-foreground">{t("Collected this month")}</span>
@@ -741,19 +485,13 @@ export function BillingPage() {
           </button>
         )}
 
-        {note && (
-          <div className="flex items-center gap-2 rounded-lg border border-border bg-secondary p-3 text-sm font-medium text-secondary-foreground">
-            <Icon name="check_circle" filled className="text-[18px]" /> {note}
-          </div>
-        )}
-
         <Segmented
           label={t("Billing view")}
           value={view}
           onChange={setView}
           options={[
-            { id: "invoices", label: t("Invoices") },
             { id: "customers", label: t("Customers") },
+            { id: "invoices", label: t("All Invoices") },
           ]}
         />
 
@@ -807,7 +545,7 @@ export function BillingPage() {
                   <Icon name="receipt_long" className="text-[28px] text-muted-foreground" />
                   <p className="text-[15px] font-semibold">{t("No invoices here yet")}</p>
                   <p className="text-sm text-muted-foreground">
-                    {t("Open the Customers tab and tap Send Invoice to bill someone.")}
+                    {t("Open a customer under Customers and tap Send Invoice to bill them.")}
                   </p>
                 </div>
               )}
@@ -819,14 +557,59 @@ export function BillingPage() {
               <SearchField value={search} onChange={setSearch} placeholder={t("Search customers")} />
             )}
             <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
-              {visibleProperties.map((property) => (
-                <CustomerBillingRow
-                  key={property.id}
-                  property={property}
-                  invoices={invoicesByProperty.get(property.id) ?? []}
-                  onInvoiceCreated={handleInvoiceCreated}
-                />
-              ))}
+              {visibleProperties.map((property) => {
+                const list = (invoicesByProperty.get(property.id) ?? [])
+                  .slice()
+                  .sort((x, y) => y.createdAt.localeCompare(x.createdAt))
+                const status = propertyBillingStatus(list)
+                const owed = list
+                  .filter((i) => invoiceState(i) === "unpaid")
+                  .reduce((sum, i) => sum + i.amount, 0)
+                return (
+                  <Link
+                    key={property.id}
+                    to={`/billing/customers/${property.id}`}
+                    className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-secondary/30"
+                  >
+                    <span className="font-display flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-primary">
+                      {property.customerName
+                        .split(" ")
+                        .map((n) => n[0])
+                        .slice(0, 2)
+                        .join("")
+                        .toUpperCase()}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-display truncate text-[15px] font-semibold">{property.customerName}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {property.monthlyRate != null
+                          ? t("{amount} / month", { amount: money(property.monthlyRate) })
+                          : t("No monthly rate set")}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      {owed > 0 && (
+                        <span className="font-display text-[15px] font-semibold text-destructive tabular">
+                          {money(owed)}
+                        </span>
+                      )}
+                      <Pill
+                        tone={
+                          status.tone === "success"
+                            ? "sage"
+                            : status.tone === "destructive"
+                              ? "error"
+                              : status.tone === "info"
+                                ? "info"
+                                : "neutral"
+                        }
+                      >
+                        {status.label}
+                      </Pill>
+                    </div>
+                  </Link>
+                )
+              })}
               {visibleProperties.length === 0 && properties.length > 0 && (
                 <p className="py-6 text-center text-sm text-muted-foreground lg:col-span-2">
                   {t("No customers match \"{q}\".", { q: search })}

@@ -11,6 +11,7 @@ import { AssignJobPage } from "@/pages/AssignJobPage"
 import { CustomersPage } from "@/pages/CustomersPage"
 import { CustomerProfilePage } from "@/pages/CustomerProfilePage"
 import { BillingPage } from "@/pages/BillingPage"
+import { CustomerBillingPage } from "@/pages/CustomerBillingPage"
 import { InvoiceDetailPage } from "@/pages/InvoiceDetailPage"
 import { MyInvoicesPage } from "@/pages/MyInvoicesPage"
 import { TeamPage } from "@/pages/TeamPage"
@@ -115,6 +116,14 @@ export default function App() {
           element={
             <RequireBizAdmin>
               <BillingPage />
+            </RequireBizAdmin>
+          }
+        />
+        <Route
+          path="/billing/customers/:id"
+          element={
+            <RequireBizAdmin>
+              <CustomerBillingPage />
             </RequireBizAdmin>
           }
         />

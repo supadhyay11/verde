@@ -19,6 +19,7 @@ import { MyInvoicesPage } from "@/pages/MyInvoicesPage"
 import { InvoicePage } from "@/pages/InvoicePage"
 import { JobReportPage } from "@/pages/JobReportPage"
 import { SignUpPage } from "@/pages/SignUpPage"
+import { CustomerBillingPage } from "@/pages/CustomerBillingPage"
 import { BillingPage } from "@/pages/BillingPage"
 import { InvoiceDetailPage } from "@/pages/InvoiceDetailPage"
 
@@ -48,6 +49,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/jobs/:id" element={<JobDetailPage />} />
             <Route path="/jobs" element={<JobsListPage />} />
             <Route path="/billing" element={<BillingPage />} />
+            <Route path="/billing/customers/:id" element={<CustomerBillingPage />} />
             <Route path="/billing/invoices/:id" element={<InvoiceDetailPage />} />
             <Route path="*" element={<div className="p-6">Not in harness</div>} />
           </Route>

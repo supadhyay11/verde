@@ -681,4 +681,5 @@ export const ES: Record<string, string> = {
   "Upcoming": "Próximos",
   "Copied": "Copiado",
   "Copy": "Copiar",
+  "All Invoices": "Todas las facturas",
 }

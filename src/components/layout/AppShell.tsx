@@ -43,12 +43,11 @@ function toMillis(value: unknown): number {
   return 0
 }
 
-// Olivio navigation: Today / Work / Customers / Inbox / Business. A business
-// admin gets "Business" (billing, team, settings) in place of separate
-// Billing and Profile tabs; technicians and customers keep a Profile tab.
+// Olivio navigation. A business admin: Today / Jobs / Customers / Inbox /
+// Billing / Profile. Technicians and customers have no Billing/Customers admin tabs.
 const BASE_NAV_ITEMS = [
   { to: "/dashboard", label: "Today", icon: "today" },
-  { to: "/jobs", label: "Work", icon: "calendar_month" },
+  { to: "/jobs", label: "Jobs", icon: "calendar_month" },
 ]
 
 const PROVIDER_NAV_ITEMS = [{ to: "/customers", label: "Customers", icon: "groups" }]
@@ -59,7 +58,7 @@ const PROVIDER_NAV_ITEMS = [{ to: "/customers", label: "Customers", icon: "group
 const OWNER_NAV_ITEMS = [{ to: "/my-billing", label: "Billing", icon: "receipt_long" }]
 
 const INBOX_NAV_ITEM = { to: "/chat", label: "Inbox", icon: "forum" }
-const BUSINESS_NAV_ITEM = { to: "/billing", label: "Business", icon: "storefront" }
+const BILLING_NAV_ITEM = { to: "/billing", label: "Billing", icon: "receipt_long" }
 const PROFILE_NAV_ITEM = { to: "/profile", label: "Profile", icon: "person" }
 
 // Soft reminder for anyone who hasn't verified their email yet - mainly
@@ -101,7 +100,7 @@ export function AppShell() {
   // 4 tabs as an owner, not the full 5.
   const showAdminTabs = isBizAdmin(user)
   const navItems = showAdminTabs
-    ? [...BASE_NAV_ITEMS, ...PROVIDER_NAV_ITEMS, INBOX_NAV_ITEM, BUSINESS_NAV_ITEM]
+    ? [...BASE_NAV_ITEMS, ...PROVIDER_NAV_ITEMS, INBOX_NAV_ITEM, BILLING_NAV_ITEM, PROFILE_NAV_ITEM]
     : user?.role === "owner"
       ? [...BASE_NAV_ITEMS, ...OWNER_NAV_ITEMS, INBOX_NAV_ITEM, PROFILE_NAV_ITEM]
       : [...BASE_NAV_ITEMS, INBOX_NAV_ITEM, PROFILE_NAV_ITEM]
