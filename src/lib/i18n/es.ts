@@ -783,4 +783,9 @@ export const ES: Record<string, string> = {
   "Pay by card here, or subscribe in the Olivio app on your iPhone or Android phone.": "Paga con tarjeta aquí, o suscríbete en la app de Olivio en tu iPhone o Android.",
   "Card": "Tarjeta",
   "Subscribe": "Suscribirse",
+  "Send this report without photos?": "¿Enviar este reporte sin fotos?",
+  "Customers love seeing the work. Did you mean to add a before or after picture?": "A los clientes les encanta ver el trabajo. ¿Querías agregar una foto de antes o después?",
+  "Add photos": "Agregar fotos",
+  "Send without photos": "Enviar sin fotos",
+  "Stop {n} - done": "Parada {n} - lista",
 }

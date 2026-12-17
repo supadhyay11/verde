@@ -62,6 +62,7 @@ export function JobDetailPage() {
   const [uploading, setUploading] = React.useState(false)
   const [photoError, setPhotoError] = React.useState<string | null>(null)
   const [completing, setCompleting] = React.useState(false)
+  const [askNoPhotos, setAskNoPhotos] = React.useState(false)
   const [previewingReport, setPreviewingReport] = React.useState(false)
   const [completeError, setCompleteError] = React.useState<string | null>(null)
   const [editingSchedule, setEditingSchedule] = React.useState(false)
@@ -853,10 +854,42 @@ export function JobDetailPage() {
             onMouseDown={() => {
               skipNextNotesBlurSave.current = true
             }}
-            onClick={handleComplete}
+            onClick={() => {
+              if (jobPhotos(currentJob).length === 0) setAskNoPhotos(true)
+              else handleComplete()
+            }}
           >
             {completing ? t("Completing...") : t("Complete & Send Report")}
           </Button>
+        </div>
+      )}
+      {askNoPhotos && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center"
+        >
+          <div className="w-full max-w-sm rounded-2xl bg-card p-5 shadow-xl">
+            <h3 className="font-display text-lg font-semibold">{t("Send this report without photos?")}</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {t("Customers love seeing the work. Did you mean to add a before or after picture?")}
+            </p>
+            <div className="mt-4 flex flex-col gap-2">
+              <Button size="lg" onClick={() => setAskNoPhotos(false)}>
+                {t("Add photos")}
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={() => {
+                  setAskNoPhotos(false)
+                  handleComplete()
+                }}
+              >
+                {t("Send without photos")}
+              </Button>
+            </div>
+          </div>
         </div>
       )}
       {previewingReport && (

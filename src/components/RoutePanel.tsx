@@ -419,7 +419,7 @@ export function RoutePanel({ techId, onTechIdChange, canChangeTech }: RoutePanel
                         (done ? "bg-green-700" : "bg-primary")
                       }
                     >
-                      {i + 1}
+                      {done ? "\u2713" : i + 1}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">

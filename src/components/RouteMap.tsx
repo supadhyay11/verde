@@ -142,7 +142,7 @@ export function RouteMap({ stops, selectedId, ghostPath, origin, onSelect, class
       const marker = new google.maps.Marker({
         map,
         position: { lat: s.lat, lng: s.lng },
-        label: { text: String(s.num), color: "#FFFFFF", fontWeight: "700", fontSize: "13px" },
+        label: { text: s.completed ? "\u2713" : String(s.num), color: "#FFFFFF", fontWeight: "700", fontSize: s.completed ? "16px" : "13px" },
         icon: {
           path: google.maps.SymbolPath.CIRCLE,
           scale: selected ? 17 : 14,
@@ -152,7 +152,7 @@ export function RouteMap({ stops, selectedId, ghostPath, origin, onSelect, class
           strokeWeight: 3,
         },
         zIndex: selected ? 10 : 1,
-        title: tr("Stop {n}", { n: s.num }),
+        title: tr(s.completed ? "Stop {n} - done" : "Stop {n}", { n: s.num }),
       })
       marker.addListener("click", () => onSelectRef.current(s.id))
       overlaysRef.current.push(marker)
