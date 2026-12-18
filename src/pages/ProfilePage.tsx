@@ -1,10 +1,7 @@
 import * as React from "react"
-import { Bell, Clock, Globe, Image as ImageIcon, KeyRound, LifeBuoy, LogOut, Mail, MapPin, Phone, Trash2, Wallet } from "lucide-react"
 import { LanguageToggle, useT } from "@/lib/i18n"
 import { Icon } from "@/components/olivio/Icon"
-import { Pill } from "@/components/olivio/ui"
-import { TopBar } from "@/components/TopBar"
-import { Card } from "@/components/ui/card"
+import { VerdeMark } from "@/components/VerdeMark"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -18,16 +15,62 @@ import {
 } from "@/lib/push-notifications"
 import { Link, useNavigate } from "react-router-dom"
 
-function NavRow({ to, icon, label }: { to: string; icon: string; label: string }) {
-  return (
-    <Link to={to} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border bg-card p-3">
-      <span className="flex items-center gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
-          <Icon name={icon} className="text-[20px]" />
-        </span>
-        <span className="text-[15px] font-semibold">{label}</span>
+const CARD = "rounded-2xl border border-border bg-card shadow-[0_1px_10px_rgba(23,76,60,0.06)]"
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return <h3 className="font-display px-1 pt-2 text-[15px] font-semibold text-muted-foreground">{children}</h3>
+}
+
+/** A rounded card holding rows separated by hairlines. */
+function Group({ children }: { children: React.ReactNode }) {
+  return <div className={`${CARD} divide-y divide-border overflow-hidden`}>{children}</div>
+}
+
+function Row({
+  icon,
+  title,
+  subtitle,
+  to,
+  onClick,
+  right,
+  danger,
+}: {
+  icon: string
+  title: string
+  subtitle?: string
+  to?: string
+  onClick?: () => void
+  right?: React.ReactNode
+  danger?: boolean
+}) {
+  const inner = (
+    <>
+      <Icon name={icon} className={`text-[24px] ${danger ? "text-destructive" : "text-primary"}`} />
+      <span className="min-w-0 flex-1 text-left">
+        <span className={`block text-[15px] font-semibold ${danger ? "text-destructive" : ""}`}>{title}</span>
+        {subtitle && <span className="block truncate text-sm text-muted-foreground">{subtitle}</span>}
       </span>
-      <Icon name="chevron_right" className="text-[22px] text-muted-foreground" />
+      {right ?? (
+        (to || onClick) && <Icon name="chevron_right" className={`text-[22px] ${danger ? "text-destructive" : "text-muted-foreground"}`} />
+      )}
+    </>
+  )
+  const cls = "flex min-h-14 w-full items-center gap-3 px-4 py-2.5"
+  if (to) return <Link to={to} className={cls}>{inner}</Link>
+  if (onClick) return <button type="button" onClick={onClick} className={cls}>{inner}</button>
+  return <div className={cls}>{inner}</div>
+}
+
+function Tile({ to, icon, title, subtitle, badge }: { to: string; icon: string; title: string; subtitle?: string; badge?: string }) {
+  return (
+    <Link to={to} className={`${CARD} flex min-h-[112px] flex-1 flex-col items-center justify-center gap-1 p-2 text-center`}>
+      <Icon name={icon} className="text-[30px] text-primary" />
+      <span className="text-[14px] leading-tight font-semibold">{title}</span>
+      {badge ? (
+        <span className="mt-0.5 rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-primary">{badge}</span>
+      ) : (
+        <span className="text-xs leading-tight text-muted-foreground">{subtitle}</span>
+      )}
     </Link>
   )
 }
@@ -203,430 +246,316 @@ export function ProfilePage() {
     }
   }
 
+  const admin = isBizAdmin(user)
+  const initials = user.name
+    .split(" ")
+    .filter(Boolean)
+    .map((n) => n[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase()
+
   return (
-    <div className="flex min-h-full flex-col bg-background">
-      <TopBar title={t("Profile")} />
-      <div className="flex items-center gap-4 px-4 py-6">
-        <span className="font-display flex size-[72px] shrink-0 items-center justify-center rounded-full bg-deep-forest text-2xl font-semibold text-white">
-          {user.name
-            .split(" ")
-            .map((n) => n[0])
-            .join("")}
+    <div className="relative flex min-h-full flex-col bg-background pb-8">
+      <div className="relative z-10 flex items-center gap-4 px-4 pt-8 pb-5">
+        <span className="font-display flex size-[72px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#2E8B4A] to-[#174C3C] text-[24px] font-semibold text-white shadow-md ring-4 ring-white">
+          {initials}
         </span>
-        <div className="min-w-0">
-          <h2 className="font-display truncate text-2xl font-semibold">{user.name}</h2>
-          <div className="mt-1">
-            <Pill tone="sage">
-              {user.role === "provider"
-                ? isBizAdmin(user)
-                  ? t("Service Provider \u00b7 Admin")
-                  : t("Technician")
-                : t("Property Owner")}
-            </Pill>
-          </div>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display truncate text-[24px] leading-8 font-semibold">{user.name}</h2>
+          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-[13px] font-semibold whitespace-nowrap text-primary">
+            <Icon name="verified_user" className="text-[16px]" />
+            {user.role === "provider"
+              ? admin
+                ? t("Service Provider \u00b7 Admin")
+                : t("Technician")
+              : t("Property Owner")}
+          </span>
         </div>
+        {!editingAccount && (
+          <button
+            type="button"
+            aria-label={t("Edit")}
+            onClick={startEditingAccount}
+            className="flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-card shadow-sm"
+          >
+            <Icon name="edit" className="text-[20px]" />
+          </button>
+        )}
       </div>
 
-      <div className="flex flex-col gap-3 px-4">
-        {isBizAdmin(user) && (
-          <NavRow to="/team" icon="groups" label={t("Team")} />
-        )}
-        {isBizAdmin(user) && (
-          <NavRow to="/plan" icon="workspace_premium" label={t("Plan & subscription")} />
-        )}
-        {isBizAdmin(user) && (
-          <NavRow to="/referrals" icon="eco" label={t("Refer a garden pro - you both get 3 months free")} />
-        )}
-        <Card className="gap-2 p-4">
-          <p className="font-display flex items-center gap-1.5 font-semibold">
-            <Icon name="language" className="text-[20px] text-primary" /> {t("Language / Idioma")}
-          </p>
-          <LanguageToggle />
-        </Card>
-        <Card className="gap-3 p-4">
-          <div className="flex items-center justify-between">
-            <p className="font-display font-semibold">{t("Account")}</p>
-            {!editingAccount && (
-              <Button variant="ghost" size="sm" onClick={startEditingAccount}>
-                {t("Edit")}
-              </Button>
-            )}
-          </div>
-
-          {editingAccount ? (
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="accountName">{t("Name")}</Label>
-                <Input
-                  id="accountName"
-                  value={accountName}
-                  onChange={(e) => setAccountName(e.target.value)}
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="accountPhone">{t("Phone")}</Label>
-                <Input
-                  id="accountPhone"
-                  type="tel"
-                  placeholder="+1 555 123 4567"
-                  value={accountPhone}
-                  onChange={(e) => setAccountPhone(e.target.value)}
-                />
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {t("Email can't be changed here - contact support if it needs to update.")}
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  className="flex-1"
-                  onClick={() => setEditingAccount(false)}
-                  disabled={savingAccount}
-                >
-                  {t("Cancel")}
-                </Button>
-                <Button
-                  className="flex-1"
-                  onClick={handleSaveAccount}
-                  disabled={savingAccount || !accountName.trim()}
-                >
-                  {savingAccount ? t("Saving...") : t("Save")}
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="flex items-center gap-3 text-sm">
-                <Mail className="size-4 text-muted-foreground" /> {user.email}
-              </div>
-              {user.phone && (
-                <div className="flex items-center gap-3 text-sm">
-                  <Phone className="size-4 text-muted-foreground" /> {user.phone}
-                </div>
-              )}
-            </>
-          )}
-        </Card>
-
+      <div className="relative z-10 flex flex-col gap-3 px-4">
         {business && (
-          <Card className="gap-2 p-4">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold">
-                {user.role === "provider" ? t("Your Business") : t("Serviced By")}
-              </p>
-              {isBizAdmin(user) && !editingBusiness && (
-                <Button variant="ghost" size="sm" onClick={startEditingBusiness}>
-                  {t("Edit")}
-                </Button>
-              )}
-            </div>
-
-            {isBizAdmin(user) && (
-              <div className="flex items-center gap-3">
+          <div className={`${CARD} flex flex-col gap-3 p-4`}>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                disabled={!admin || logoUploading}
+                onClick={() => logoInputRef.current?.click()}
+                aria-label={business.logoUrl ? t("Change logo") : t("Add a logo")}
+                className="flex size-[76px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-secondary"
+              >
                 {business.logoUrl ? (
-                  <img
-                    src={business.logoUrl}
-                    alt={t("Business logo")}
-                    className="size-12 rounded-md border object-contain"
-                  />
+                  <img src={business.logoUrl} alt={t("Business logo")} className="size-full object-contain" />
                 ) : (
-                  <span className="flex size-12 items-center justify-center rounded-md border border-dashed text-muted-foreground">
-                    <ImageIcon className="size-5" />
-                  </span>
+                  <VerdeMark className="size-10 text-primary" />
                 )}
-                <div className="flex flex-col gap-1">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => logoInputRef.current?.click()}
-                    disabled={logoUploading}
-                  >
-                    {logoUploading ? t("Uploading...") : business.logoUrl ? t("Change logo") : t("Add a logo")}
-                  </Button>
-                  <input
-                    ref={logoInputRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleLogoChange}
-                  />
-                  {logoError && <p className="text-xs text-destructive">{logoError}</p>}
-                </div>
-              </div>
-            )}
+              </button>
+              <input ref={logoInputRef} type="file" accept="image/*" className="hidden" onChange={handleLogoChange} />
+              <button
+                type="button"
+                disabled={!admin || editingBusiness}
+                onClick={startEditingBusiness}
+                className="flex min-w-0 flex-1 items-center gap-2 border-l border-border pl-3 text-left"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="font-display block truncate text-[19px] font-semibold">{business.name}</span>
+                  <span className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+                    <Icon name="location_on" className="shrink-0 text-[18px]" />
+                    <span className="truncate">{business.address}</span>
+                  </span>
+                  {business.phone && (
+                    <span className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+                      <Icon name="call" className="shrink-0 text-[18px]" /> {business.phone}
+                    </span>
+                  )}
+                </span>
+                {admin && !editingBusiness && <Icon name="chevron_right" className="text-[22px] text-muted-foreground" />}
+              </button>
+            </div>
+            {logoError && <p className="text-xs text-destructive">{logoError}</p>}
+            {logoUploading && <p className="text-xs text-muted-foreground">{t("Uploading...")}</p>}
 
-            {editingBusiness ? (
-              <div className="flex flex-col gap-3">
+            {editingBusiness && (
+              <div className="flex flex-col gap-3 border-t border-border pt-3">
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="businessName">{t("Business name")}</Label>
-                  <Input
-                    id="businessName"
-                    value={businessName}
-                    onChange={(e) => setBusinessName(e.target.value)}
-                  />
+                  <Input id="businessName" value={businessName} onChange={(e) => setBusinessName(e.target.value)} />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="businessAddress">{t("Address")}</Label>
-                  <Input
-                    id="businessAddress"
-                    value={businessAddress}
-                    onChange={(e) => setBusinessAddress(e.target.value)}
-                  />
+                  <Input id="businessAddress" value={businessAddress} onChange={(e) => setBusinessAddress(e.target.value)} />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="businessPhone">{t("Phone")}</Label>
-                  <Input
-                    id="businessPhone"
-                    type="tel"
-                    placeholder="+1 555 123 4567"
-                    value={businessPhone}
-                    onChange={(e) => setBusinessPhone(e.target.value)}
-                  />
+                  <Input id="businessPhone" type="tel" placeholder="+1 555 123 4567" value={businessPhone} onChange={(e) => setBusinessPhone(e.target.value)} />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="businessWebsite">{t("Website (optional)")}</Label>
-                  <Input
-                    id="businessWebsite"
-                    placeholder={t("verde-gardener-app.web.app")}
-                    value={businessWebsite}
-                    onChange={(e) => setBusinessWebsite(e.target.value)}
-                  />
+                  <Input id="businessWebsite" placeholder={t("verde-gardener-app.web.app")} value={businessWebsite} onChange={(e) => setBusinessWebsite(e.target.value)} />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="businessHours">{t("Hours (optional)")}</Label>
-                  <Input
-                    id="businessHours"
-                    placeholder={t("Mon-Fri, 8am-5pm")}
-                    value={businessHours}
-                    onChange={(e) => setBusinessHours(e.target.value)}
-                  />
+                  <Input id="businessHours" placeholder={t("Mon-Fri, 8am-5pm")} value={businessHours} onChange={(e) => setBusinessHours(e.target.value)} />
                 </div>
                 <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    className="flex-1"
-                    onClick={() => setEditingBusiness(false)}
-                    disabled={savingBusiness}
-                  >
+                  <Button variant="outline" className="flex-1" onClick={() => setEditingBusiness(false)} disabled={savingBusiness}>
                     {t("Cancel")}
                   </Button>
-                  <Button
-                    className="flex-1"
-                    onClick={handleSaveBusiness}
-                    disabled={savingBusiness || !businessName.trim() || !businessAddress.trim()}
-                  >
+                  <Button className="flex-1" onClick={handleSaveBusiness} disabled={savingBusiness || !businessName.trim() || !businessAddress.trim()}>
                     {savingBusiness ? t("Saving...") : t("Save")}
                   </Button>
                 </div>
               </div>
-            ) : (
-              <>
-                <p className="font-bold text-primary">{business.name}</p>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <MapPin className="size-3.5" /> {business.address}
-                </div>
-                {business.phone && (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Phone className="size-3.5" /> {business.phone}
-                  </div>
-                )}
-                {business.website && (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Globe className="size-3.5" /> {business.website}
-                  </div>
-                )}
-                {business.hours && (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Clock className="size-3.5" /> {business.hours}
-                  </div>
-                )}
-              </>
             )}
-          </Card>
+          </div>
         )}
 
-        {business && isBizAdmin(user) && (
-          <Card className="gap-3 p-4">
-            <div className="flex items-center justify-between">
-              <p className="flex items-center gap-1.5 text-sm font-semibold">
-                <Wallet className="size-4" /> {t("Payment Settings")}
+        {admin && (
+          <div className="flex gap-3">
+            <Tile to="/team" icon="groups" title={t("Team")} subtitle={t("Manage your crew")} />
+            <Tile to="/plan" icon="workspace_premium" title={t("Plan & Subscription")} subtitle={t("View plan, billing & usage")} />
+            <Tile to="/referrals" icon="redeem" title={t("Refer & Earn")} badge={t("3 months free")} />
+          </div>
+        )}
+
+        <div className={`${CARD} flex items-center gap-3 p-4`}>
+          <Icon name="language" className="text-[26px] text-primary" />
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-[15px] font-semibold whitespace-nowrap">{t("Language / Idioma")}</p>
+            <p className="text-xs text-muted-foreground">{t("Choose your app language")}</p>
+          </div>
+          <LanguageToggle />
+        </div>
+
+        <SectionLabel>{t("Account & Security")}</SectionLabel>
+        {editingAccount ? (
+          <div className={`${CARD} flex flex-col gap-3 p-4`}>
+            <p className="font-display font-semibold">{t("Account")}</p>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="accountName">{t("Name")}</Label>
+              <Input id="accountName" value={accountName} onChange={(e) => setAccountName(e.target.value)} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="accountPhone">{t("Phone")}</Label>
+              <Input id="accountPhone" type="tel" placeholder="+1 555 123 4567" value={accountPhone} onChange={(e) => setAccountPhone(e.target.value)} />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t("Email can't be changed here - contact support if it needs to update.")}
+            </p>
+            <div className="flex gap-2">
+              <Button variant="outline" className="flex-1" onClick={() => setEditingAccount(false)} disabled={savingAccount}>
+                {t("Cancel")}
+              </Button>
+              <Button className="flex-1" onClick={handleSaveAccount} disabled={savingAccount || !accountName.trim()}>
+                {savingAccount ? t("Saving...") : t("Save")}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Group>
+            {user.email && <Row icon="mail" title={t("Account")} subtitle={user.email} onClick={startEditingAccount} />}
+            {user.phone && <Row icon="call" title={t("Phone")} subtitle={user.phone} onClick={startEditingAccount} />}
+            {admin && (
+              <Row
+                icon="lock"
+                title={t("Change Password")}
+                subtitle={
+                  resetState === "sent"
+                    ? `${t("Check your email (")}${user.email}${t(") for a link to set a new password.")}`
+                    : resetState === "error"
+                      ? t("Couldn't send the reset email. Try again in a moment.")
+                      : undefined
+                }
+                onClick={resetState === "sending" ? undefined : handleChangePassword}
+              />
+            )}
+            {pushState !== "unsupported" && (
+              <Row
+                icon="notifications"
+                title={t("Push Notifications")}
+                subtitle={
+                  pushState === "denied"
+                    ? t("Notifications are blocked for Olivio in your browser/phone settings - turn them back on there to enable this.")
+                    : user.role === "provider"
+                      ? t("Get alerts for new messages, jobs and more")
+                      : t("Get notified when your provider messages you, schedules a new visit, or finishes a job.")
+                }
+                right={
+                  pushState === "denied" ? undefined : (
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={pushState === "granted"}
+                      aria-label={t("Push Notifications")}
+                      disabled={pushBusy || pushState === "checking"}
+                      onClick={handleTogglePush}
+                      className={`relative h-8 w-14 shrink-0 rounded-full transition-colors disabled:opacity-60 ${pushState === "granted" ? "bg-primary" : "bg-border"}`}
+                    >
+                      <span className={`absolute top-1 size-6 rounded-full bg-white shadow transition-all ${pushState === "granted" ? "left-7" : "left-1"}`} />
+                    </button>
+                  )
+                }
+              />
+            )}
+          </Group>
+        )}
+
+        {business && admin && (
+          <>
+            <SectionLabel>{t("Payments")}</SectionLabel>
+            <div className={`${CARD} flex flex-col gap-3 p-4`}>
+              <div className="flex items-center justify-between">
+                <p className="font-display flex items-center gap-2 text-[16px] font-semibold">
+                  <Icon name="credit_card" className="text-[24px] text-primary" /> {t("Payment Settings")}
+                </p>
+                {!editingPayment && (
+                  <button type="button" onClick={startEditingPayment} className="text-[15px] font-semibold text-primary">
+                    {t("Edit")}
+                  </button>
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {t("Shown on invoices you send, so customers can pay you directly. Customers pay manually \u2014 mark invoices as paid once received.")}
               </p>
-              {!editingPayment && (
-                <Button variant="ghost" size="sm" onClick={startEditingPayment}>
-                  {t("Edit")}
-                </Button>
+              {editingPayment ? (
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="venmoUsername">{t("Venmo username")}</Label>
+                    <Input id="venmoUsername" placeholder={t("your-venmo-handle")} value={venmoUsername} onChange={(e) => setVenmoUsername(e.target.value)} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="zelleContact">{t("Zelle email or phone")}</Label>
+                    <Input id="zelleContact" placeholder={t("you@example.com")} value={zelleContact} onChange={(e) => setZelleContact(e.target.value)} />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" className="flex-1" onClick={() => setEditingPayment(false)} disabled={savingPayment}>
+                      {t("Cancel")}
+                    </Button>
+                    <Button className="flex-1" onClick={handleSavePayment} disabled={savingPayment}>
+                      {savingPayment ? t("Saving...") : t("Save")}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex items-center gap-3">
+                    <img src="/brand/venmo-icon.png" alt="" width={28} height={28} className="size-7 rounded-lg" />
+                    <span className="text-[16px] font-semibold">Venmo</span>
+                    <span className="ml-auto text-[15px]">{business.venmoUsername || t("Not set")}</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <img src="/brand/zelle-icon.png" alt="" width={28} height={28} className="size-7 rounded-lg" />
+                    <span className="text-[16px] font-semibold">Zelle</span>
+                    <span className="ml-auto text-[15px]">{business.zelleContact || t("Not set")}</span>
+                  </div>
+                </div>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
-              {t("Shown on invoices you send, so customers can pay you directly. Payment is always completed by the customer manually - there's no processor involved, so you'll mark invoices as paid yourself once they come through.")}
-            </p>
-
-            {editingPayment ? (
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="venmoUsername">{t("Venmo username")}</Label>
-                  <Input
-                    id="venmoUsername"
-                    placeholder={t("your-venmo-handle")}
-                    value={venmoUsername}
-                    onChange={(e) => setVenmoUsername(e.target.value)}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="zelleContact">{t("Zelle email or phone")}</Label>
-                  <Input
-                    id="zelleContact"
-                    placeholder={t("you@example.com")}
-                    value={zelleContact}
-                    onChange={(e) => setZelleContact(e.target.value)}
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    className="flex-1"
-                    onClick={() => setEditingPayment(false)}
-                    disabled={savingPayment}
-                  >
-                    {t("Cancel")}
-                  </Button>
-                  <Button className="flex-1" onClick={handleSavePayment} disabled={savingPayment}>
-                    {savingPayment ? t("Saving...") : t("Save")}
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-                <p>{t("Venmo:")} {business.venmoUsername || t("Not set")}</p>
-                <p>{t("Zelle:")} {business.zelleContact || t("Not set")}</p>
-              </div>
-            )}
-          </Card>
+          </>
         )}
 
-        {isBizAdmin(user) && (
-        <Button
-          variant="outline"
-          className="w-full"
-          onClick={handleChangePassword}
-          disabled={resetState === "sending"}
-        >
-          <KeyRound className="size-4" />
-          {resetState === "sending" ? t("Sending...") : t("Change Password")}
-        </Button>
-        )}
-        {resetState === "sent" && (
-          <p className="text-center text-xs text-success">
-            {t("Check your email (")}{user.email}{t(") for a link to set a new password.")}
-          </p>
-        )}
-        {resetState === "error" && (
-          <p className="text-center text-xs text-destructive">
-            {t("Couldn't send the reset email. Try again in a moment.")}
-          </p>
-        )}
+        <SectionLabel>{t("Support")}</SectionLabel>
+        <Group>
+          <Row icon="support" title={t("Help & Support")} to="/support" />
+          <Row icon="logout" title={t("Sign Out")} onClick={handleLogout} />
+        </Group>
 
-        {pushState !== "unsupported" && (
-          <Card className="gap-2 p-4">
-            <p className="flex items-center gap-1.5 text-sm font-semibold">
-              <Bell className="size-4" /> {t("Push Notifications")}
-            </p>
+        {!confirmingDeleteAccount ? (
+          <div className="overflow-hidden rounded-2xl border border-destructive/30 bg-destructive/5">
+            <Row icon="delete" title={t("Delete Account")} danger onClick={() => setConfirmingDeleteAccount(true)} />
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4">
+            <p className="text-sm font-semibold text-destructive">{t("Delete Account")}</p>
             <p className="text-xs text-muted-foreground">
               {user.role === "provider"
-                ? t("Get notified about new customer messages the moment they come in.")
-                : t("Get notified when your provider messages you, schedules a new visit, or finishes a job.")}
+                ? admin
+                  ? t("Permanently deletes your login. If you're the only admin on this business, this also deletes the whole business - every customer, job, and message tied to it. This can't be undone.")
+                  : t("Permanently deletes your login. Your business's customers, jobs, and other team accounts are not affected.")
+                : t("Permanently deletes your login and disconnects you from your provider. Your service history stays with your provider's records.")}
             </p>
-            {pushState === "denied" ? (
-              <p className="text-xs text-muted-foreground">
-                {t("Notifications are blocked for Olivio in your browser/phone settings - turn them back on there to enable this.")}
-              </p>
-            ) : (
+            <p className="text-xs text-destructive">
+              {user.role === "provider" && admin
+                ? t("If you're the only admin, this deletes your account and every customer, job, and message in your business. Type DELETE to confirm.")
+                : t("This permanently deletes your account. Type DELETE to confirm.")}
+            </p>
+            <Input value={deleteConfirmText} onChange={(e) => setDeleteConfirmText(e.target.value)} placeholder={t("DELETE")} disabled={deletingAccount} />
+            {deleteError && <p className="text-xs text-destructive">{deleteError}</p>}
+            <div className="flex gap-2">
               <Button
                 variant="outline"
-                className="w-full"
-                onClick={handleTogglePush}
-                disabled={pushBusy || pushState === "checking"}
-              >
-                {pushBusy
-                  ? t("Working...")
-                  : pushState === "granted"
-                    ? t("Turn off notifications on this device")
-                    : t("Turn on notifications")}
-              </Button>
-            )}
-          </Card>
-        )}
-
-        <Button asChild variant="outline" className="w-full">
-          <Link to="/support">
-            <LifeBuoy className="size-4" /> {t("Help & Support")}
-          </Link>
-        </Button>
-
-        <Button variant="outline" className="w-full" onClick={handleLogout}>
-          <LogOut className="size-4" /> {t("Sign Out")}
-        </Button>
-
-        <Card className="gap-3 border-destructive/30 bg-destructive/5 p-4">
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-destructive">
-            <Trash2 className="size-4" /> {t("Delete Account")}
-          </p>
-          {!confirmingDeleteAccount ? (
-            <>
-              <p className="text-xs text-muted-foreground">
-                {user.role === "provider"
-                  ? isBizAdmin(user)
-                    ? t("Permanently deletes your login. If you're the only admin on this business, this also deletes the whole business - every customer, job, and message tied to it. This can't be undone.")
-                    : t("Permanently deletes your login. Your business's customers, jobs, and other team accounts are not affected.")
-                  : t("Permanently deletes your login and disconnects you from your provider. Your service history stays with your provider's records.")}
-              </p>
-              <Button
-                variant="outline"
-                className="w-full border-destructive/40 text-destructive hover:text-destructive"
-                onClick={() => setConfirmingDeleteAccount(true)}
-              >
-                {t("Delete my account")}
-              </Button>
-            </>
-          ) : (
-            <div className="flex flex-col gap-3">
-              <p className="text-xs text-destructive">
-                {user.role === "provider" && isBizAdmin(user)
-                  ? t("If you're the only admin, this deletes your account and every customer, job, and message in your business. Type DELETE to confirm.")
-                  : t("This permanently deletes your account. Type DELETE to confirm.")}
-              </p>
-              <Input
-                value={deleteConfirmText}
-                onChange={(e) => setDeleteConfirmText(e.target.value)}
-                placeholder={t("DELETE")}
+                className="flex-1"
                 disabled={deletingAccount}
-              />
-              {deleteError && <p className="text-xs text-destructive">{deleteError}</p>}
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  className="flex-1"
-                  disabled={deletingAccount}
-                  onClick={() => {
-                    setConfirmingDeleteAccount(false)
-                    setDeleteConfirmText("")
-                    setDeleteError(null)
-                  }}
-                >
-                  {t("Cancel")}
-                </Button>
-                <Button
-                  variant="destructive"
-                  className="flex-1"
-                  disabled={deletingAccount || deleteConfirmText.trim() !== "DELETE"}
-                  onClick={handleDeleteAccount}
-                >
-                  {deletingAccount ? t("Deleting...") : t("Permanently Delete")}
-                </Button>
-              </div>
+                onClick={() => {
+                  setConfirmingDeleteAccount(false)
+                  setDeleteConfirmText("")
+                  setDeleteError(null)
+                }}
+              >
+                {t("Cancel")}
+              </Button>
+              <Button
+                variant="destructive"
+                className="flex-1"
+                disabled={deletingAccount || deleteConfirmText.trim() !== "DELETE"}
+                onClick={handleDeleteAccount}
+              >
+                {deletingAccount ? t("Deleting...") : t("Permanently Delete")}
+              </Button>
             </div>
-          )}
-        </Card>
+          </div>
+        )}
       </div>
     </div>
   )

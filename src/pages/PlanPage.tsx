@@ -1,7 +1,7 @@
 import * as React from "react"
 import { httpsCallable } from "firebase/functions"
 import { useT, locale } from "@/lib/i18n"
-import { TopBar } from "@/components/TopBar"
+import { Link } from "react-router-dom"
 import { Icon } from "@/components/olivio/Icon"
 import { Pill, Segmented, Surface } from "@/components/olivio/ui"
 import { functions } from "@/lib/firebase"
@@ -20,14 +20,19 @@ interface TeamPlan {
 }
 
 // Yearly = about two months free (17% off twelve monthly payments).
-const INCLUDED: { icon: string; label: string }[] = [
-  { icon: "route", label: "Smart job scheduling & route maps" },
-  { icon: "photo_camera", label: "Professional service reports with photos" },
-  { icon: "receipt_long", label: "Easy invoicing with Venmo & Zelle" },
-  { icon: "forum", label: "Direct customer messaging" },
-  { icon: "groups", label: "Crew accounts with easy phone sign-in" },
-  { icon: "translate", label: "Bilingual experience — English & Español" },
+const INCLUDED: { icon: string; label: string; sub: string }[] = [
+  { icon: "route", label: "Smart job scheduling & route maps", sub: "Plan jobs, optimize routes, and keep your crew on schedule." },
+  { icon: "photo_camera", label: "Professional service reports with photos", sub: "Send clean, branded job reports to customers." },
+  { icon: "receipt_long", label: "Easy invoicing with Venmo & Zelle", sub: "Create invoices and get paid faster." },
+  { icon: "forum", label: "Direct customer messaging", sub: "Keep all your customer conversations in one place." },
+  { icon: "groups", label: "Crew accounts with easy phone sign-in", sub: "Add technicians and get them started in minutes." },
+  { icon: "translate", label: "Bilingual experience \u2014 English & Espa\u00f1ol", sub: "A simple, seamless experience for your whole team." },
 ]
+
+const PLAN_BULLETS: Record<string, string[]> = {
+  pro: ["All core features", "Scheduling & route maps", "Job reports with photos", "Invoicing (Venmo & Zelle)", "Customer messaging", "English & Espa\u00f1ol"],
+  premium: ["Everything in Pro", "More technician accounts (up to 10)", "Ideal for growing teams"],
+}
 
 const PLAN_CARDS: {
   key: PlanKey
@@ -118,9 +123,34 @@ export function PlanPage() {
   }
 
   return (
-    <div className="flex min-h-full flex-col bg-background pb-8">
-      <TopBar title={t("Plan")} showBack backTo="/profile" />
-      <div className="flex flex-col gap-4 px-4 py-4">
+    <div className="relative flex min-h-full flex-col bg-background pb-8">
+      <header className="relative z-10 flex items-center gap-2 px-3 pt-6 pb-2">
+        <Link to="/profile" aria-label={t("Back")} className="flex size-11 items-center justify-center rounded-full">
+          <Icon name="arrow_back" className="text-[26px]" />
+        </Link>
+        <h1 className="font-display text-[22px] font-semibold">{t("Olivio Plans")}</h1>
+      </header>
+      <div className="relative z-10 flex flex-col gap-4 px-4 py-2">
+        <h2 className="font-display text-[28px] leading-9 font-semibold">
+          {t("Run and grow your landscaping business with")}{" "}
+          <span className="relative inline-block">
+            Olivio
+            <span className="absolute -bottom-0.5 left-0 h-[3px] w-full rounded-full bg-[#7DC24B]" />
+          </span>
+        </h2>
+        <ul className="flex flex-col gap-3.5">
+          {INCLUDED.map((f) => (
+            <li key={f.label} className="flex items-center gap-3">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
+                <Icon name={f.icon} className="text-[24px]" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[15px] font-semibold">{t(f.label)}</span>
+                <span className="block text-sm text-muted-foreground">{t(f.sub)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
         <Surface className="flex flex-col gap-3 p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -172,7 +202,6 @@ export function PlanPage() {
         )}
 
         <section className="flex flex-col gap-3">
-          <h3 className="font-display text-xl font-semibold">{t("Choose a plan")}</h3>
           <Segmented
             label={t("Billing")}
             value={interval}
@@ -182,73 +211,62 @@ export function PlanPage() {
               { id: "yearly", label: t("Yearly - save 17%") },
             ]}
           />
-          {PLAN_CARDS.map((p) => {
-            const current = info?.plan === p.key && status === "active"
-            return (
-              <div key={p.key} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
-                <div className="flex items-baseline justify-between">
-                  <h4 className="font-display text-lg font-semibold">{p.name}</h4>
-                  <p className="font-display text-lg font-bold tabular">
+          <div className="grid grid-cols-2 items-stretch gap-3 pt-3">
+            {PLAN_CARDS.map((p) => {
+              const current = info?.plan === p.key && status === "active"
+              const popular = p.key === "pro"
+              return (
+                <div
+                  key={p.key}
+                  className={`relative flex flex-col gap-3 rounded-2xl bg-card p-3.5 shadow-[0_1px_10px_rgba(23,76,60,0.06)] ${popular ? "border-2 border-primary" : "border border-border"}`}
+                >
+                  {popular && (
+                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-0.5 text-xs font-semibold whitespace-nowrap text-primary-foreground">
+                      {t("Most Popular")}
+                    </span>
+                  )}
+                  <div>
+                    <h4 className="font-display text-xl font-semibold">{p.name}</h4>
+                    <p className="text-sm text-muted-foreground">{t("Up to {n} technicians", { n: p.techs })}</p>
+                  </div>
+                  <p className="font-display text-[26px] leading-none font-bold tabular">
                     {interval === "yearly" ? p.yearly : p.monthly}
-                    <span className="text-sm font-medium text-muted-foreground">
-                      {" "}
+                    <span className="block pt-1 text-sm font-medium text-muted-foreground">
                       {interval === "yearly" ? t("/ year") : t("/ month")}
                     </span>
                   </p>
+                  {interval === "yearly" && (
+                    <div className="rounded-xl bg-sage px-2.5 py-1.5 text-xs font-semibold text-primary">
+                      {t("Save {amount}", { amount: p.saves })}
+                      <span className="block font-medium text-muted-foreground">
+                        {t("Just {price} a month", { price: p.yearlyPerMonth })}
+                      </span>
+                    </div>
+                  )}
+                  <ul className="flex flex-1 flex-col gap-2 text-sm">
+                    {PLAN_BULLETS[p.key].map((b) => (
+                      <li key={b} className="flex items-start gap-1.5">
+                        <Icon name="check" className="mt-0.5 shrink-0 text-[18px] text-primary" />
+                        {t(b)}
+                      </li>
+                    ))}
+                  </ul>
+                  {current ? (
+                    <Pill tone="sage">{t("Your current plan")}</Pill>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy !== null}
+                      onClick={() => handleBuy(p.key)}
+                      className={`inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-semibold transition-colors disabled:opacity-60 ${popular ? "bg-primary text-primary-foreground hover:bg-deep-forest" : "border-2 border-primary text-primary"}`}
+                    >
+                      {busy === p.key ? t("Working\u2026") : t("Subscribe")}
+                    </button>
+                  )}
                 </div>
-                {interval === "yearly" && (
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <Pill tone="sage">{t("Save {amount}", { amount: p.saves })}</Pill>
-                    <span className="text-muted-foreground">{t("Just {price} a month", { price: p.yearlyPerMonth })}</span>
-                  </div>
-                )}
-                <ul className="flex flex-col gap-1.5 text-sm">
-                  <li className="flex items-center gap-2">
-                    <Icon name="check" className="text-[18px] text-primary" />
-                    {t("Up to {n} technicians", { n: p.techs })}
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Icon name="check" className="text-[18px] text-primary" />
-                    {t("All features included")}
-                  </li>
-                </ul>
-                {current ? (
-                  <Pill tone="sage">{t("Your current plan")}</Pill>
-                ) : native ? (
-                  <button
-                    type="button"
-                    disabled={busy !== null}
-                    onClick={() => handleBuy(p.key)}
-                    className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-deep-forest disabled:opacity-60"
-                  >
-                    {busy === p.key ? t("Working…") : t("Subscribe")}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={busy !== null}
-                    onClick={() => handleBuy(p.key)}
-                    className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-deep-forest disabled:opacity-60"
-                  >
-                    {busy === p.key ? t("Working…") : t("Subscribe")}
-                  </button>
-                )}
-              </div>
-            )
-          })}
-          <Surface className="flex flex-col gap-3">
-            <p className="font-display font-semibold">{t("Included in every plan")}</p>
-            <ul className="grid grid-cols-1 gap-2.5 text-sm">
-              {INCLUDED.map((f) => (
-                <li key={f.label} className="flex items-center gap-3">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sage text-primary">
-                    <Icon name={f.icon} className="text-[18px]" />
-                  </span>
-                  {t(f.label)}
-                </li>
-              ))}
-            </ul>
-          </Surface>
+              )
+            })}
+          </div>
           {!native && info?.hasWebSubscription && (
             <button
               type="button"
