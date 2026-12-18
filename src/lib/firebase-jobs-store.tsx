@@ -148,13 +148,16 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth()
   const businessId = user?.businessId
   const isProvider = user?.role === "provider"
+  // A technician (provider whose businessRole isn't admin) only works their own jobs:
+  // no money (invoices), and only the customers/chats tied to jobs assigned to them.
+  const isTechnician = isProvider && (user?.businessRole ?? "admin") !== "admin"
 
   const [jobs, setJobs] = React.useState<ServiceJob[]>([])
-  const [properties, setProperties] = React.useState<Property[]>([])
+  const [allProperties, setProperties] = React.useState<Property[]>([])
   const [business, setBusiness] = React.useState<Business | null>(null)
   const [businessUsers, setBusinessUsers] = React.useState<AppUser[]>([])
-  const [messages, setMessages] = React.useState<ChatMessage[]>([])
-  const [invoices, setInvoices] = React.useState<Invoice[]>([])
+  const [allMessages, setMessages] = React.useState<ChatMessage[]>([])
+  const [allInvoices, setInvoices] = React.useState<Invoice[]>([])
   const [loading, setLoading] = React.useState(true)
 
   React.useEffect(() => {
@@ -173,7 +176,13 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
     // Providers see every job/property in their business; owners (customers)
     // only ever see the single property/jobs linked to their own account -
     // both client-side here and enforced by Firestore rules.
-    const jobsQuery = isProvider
+    const jobsQuery = isTechnician
+      ? query(
+          collection(db, "jobs"),
+          where("businessId", "==", businessId),
+          where("technicianId", "==", user.id)
+        )
+      : isProvider
       ? query(collection(db, "jobs"), where("businessId", "==", businessId))
       : query(collection(db, "jobs"), where("propertyId", "==", user.propertyId ?? "__none__"))
 
@@ -250,12 +259,18 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
     })
 
     // Same provider-sees-all / owner-sees-own-property split as jobs.
-    const invoicesQuery = isProvider
-      ? query(collection(db, "invoices"), where("businessId", "==", businessId))
-      : query(collection(db, "invoices"), where("propertyId", "==", user.propertyId ?? "__none__"))
-    const unsubInvoices = onSnapshot(invoicesQuery, (snap) => {
-      setInvoices(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Invoice))
-    })
+    // Technicians never see money, so they don't even subscribe to invoices.
+    let unsubInvoices: () => void = () => {}
+    if (isTechnician) {
+      setInvoices([])
+    } else {
+      const invoicesQuery = isProvider
+        ? query(collection(db, "invoices"), where("businessId", "==", businessId))
+        : query(collection(db, "invoices"), where("propertyId", "==", user.propertyId ?? "__none__"))
+      unsubInvoices = onSnapshot(invoicesQuery, (snap) => {
+        setInvoices(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Invoice))
+      })
+    }
 
     return () => {
       unsubJobs()
@@ -282,7 +297,20 @@ export function JobsStoreProvider({ children }: { children: React.ReactNode }) {
     // the "re-run when the signed-in user or their property changes"
     // behavior this effect needs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [businessId, isProvider, user?.id, user?.propertyId])
+  }, [businessId, isProvider, isTechnician, user?.id, user?.propertyId])
+
+  // For a technician: only the customers (and their chats) behind jobs assigned to them.
+  const properties = React.useMemo(() => {
+    if (!isTechnician) return allProperties
+    const ids = new Set(jobs.map((j) => j.propertyId))
+    return allProperties.filter((p) => ids.has(p.id))
+  }, [isTechnician, allProperties, jobs])
+  const messages = React.useMemo(() => {
+    if (!isTechnician) return allMessages
+    const ids = new Set(jobs.map((j) => j.propertyId))
+    return allMessages.filter((m) => ids.has(m.propertyId))
+  }, [isTechnician, allMessages, jobs])
+  const invoices = isTechnician ? [] : allInvoices
 
   const updateJob = React.useCallback(
     async (id: string, patch: Partial<ServiceJob>) => {

@@ -504,6 +504,7 @@ export function ProfilePage() {
           </Card>
         )}
 
+        {isBizAdmin(user) && (
         <Button
           variant="outline"
           className="w-full"
@@ -513,6 +514,7 @@ export function ProfilePage() {
           <KeyRound className="size-4" />
           {resetState === "sending" ? t("Sending...") : t("Change Password")}
         </Button>
+        )}
         {resetState === "sent" && (
           <p className="text-center text-xs text-success">
             {t("Check your email (")}{user.email}{t(") for a link to set a new password.")}

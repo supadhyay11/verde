@@ -221,8 +221,11 @@ service cloud.firestore {
           (myRole() == 'owner' && resource.data.propertyId == myPropertyId()) ||
           isAdmin())) ||
         resource.data.status == 'completed';
+      // A technician can only list jobs assigned to them (the app's query
+      // filters on technicianId); a business admin lists the whole business.
       allow list: if isSignedIn() &&
-        ((myRole() == 'provider' && resource.data.businessId == myBusinessId()) ||
+        ((myRole() == 'provider' && resource.data.businessId == myBusinessId() &&
+          (isBizAdmin() || resource.data.technicianId == request.auth.uid)) ||
          (myRole() == 'owner' && resource.data.propertyId == myPropertyId()) ||
          isAdmin());
       // Scheduling a new visit is meant to be an admin-only action in the
@@ -260,8 +263,9 @@ service cloud.firestore {
       // or not - that's what lets the emailed/texted invoice link work
       // without requiring the customer to log in.
       allow get: if true;
+      // Money is admin-only: technicians can't list invoices.
       allow list: if isSignedIn() &&
-        ((myRole() == 'provider' && resource.data.businessId == myBusinessId()) ||
+        ((myRole() == 'provider' && resource.data.businessId == myBusinessId() && isBizAdmin()) ||
          (myRole() == 'owner' && resource.data.propertyId == myPropertyId()) ||
          isAdmin());
       allow create: if isSignedIn() &&

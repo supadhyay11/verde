@@ -5,7 +5,7 @@ import { Icon } from "@/components/olivio/Icon"
 import { Pill, Surface } from "@/components/olivio/ui"
 import { money as fullMoney, isThisMonth } from "@/lib/invoice-view"
 import { mapsLink } from "@/lib/maps"
-import { useAuth } from "@/lib/auth-context"
+import { isBizAdmin, useAuth } from "@/lib/auth-context"
 import { useJobsStore } from "@/lib/jobs-store"
 import { localDateIso, localTodayIso } from "@/lib/date"
 
@@ -185,6 +185,7 @@ export function DashboardPage() {
               c: remaining.length,
             })}
           </p>
+          {isBizAdmin(user) && (
           <div className="mt-1 grid grid-cols-2 gap-4 border-t border-border pt-4">
             <Link to="/billing">
               <p className="text-sm text-muted-foreground">{t("Outstanding")}</p>
@@ -195,6 +196,7 @@ export function DashboardPage() {
               <p className="font-display mt-0.5 text-xl font-semibold text-primary">{money(collected)}</p>
             </Link>
           </div>
+          )}
         </Surface>
 
         <section className="flex flex-col gap-3">
