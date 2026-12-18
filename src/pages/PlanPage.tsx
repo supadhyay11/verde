@@ -1,7 +1,7 @@
 import * as React from "react"
 import { httpsCallable } from "firebase/functions"
 import { useT, locale } from "@/lib/i18n"
-import { Link } from "react-router-dom"
+import { BackButton } from "@/components/BackButton"
 import { Icon } from "@/components/olivio/Icon"
 import { Pill, Segmented } from "@/components/olivio/ui"
 import { functions } from "@/lib/firebase"
@@ -124,9 +124,7 @@ export function PlanPage() {
   return (
     <div className="flex min-h-full flex-col bg-background pb-8">
       <header className="flex items-center gap-2 px-3 pt-6 pb-2">
-        <Link to="/profile" aria-label={t("Back")} className="flex size-11 items-center justify-center rounded-full">
-          <Icon name="arrow_back" className="text-[26px]" />
-        </Link>
+        <BackButton backTo="/profile" />
         <h1 className="font-display text-[22px] font-semibold">{t("Plan & Subscription")}</h1>
       </header>
       <div className="flex flex-col gap-5 px-4 py-2">

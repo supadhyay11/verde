@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/BackButton"
 import { Link } from "react-router-dom"
 import { VerdeMark } from "@/components/VerdeMark"
 
@@ -156,7 +157,8 @@ export function LegalPage({ kind }: { kind: Kind }) {
   return (
     <div className="min-h-dvh bg-background">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8 text-[15px] leading-relaxed">
-        <Link to="/" className="flex items-center gap-2 text-primary">
+        <BackButton backTo="/login" className="-mb-2" />
+        <Link to="/login" className="flex items-center gap-2 text-primary">
           <VerdeMark className="size-8" />
           <span className="font-display text-xl font-semibold">Olivio</span>
         </Link>

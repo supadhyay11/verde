@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/BackButton"
 import { reportPhotos } from "@/lib/photos"
 import { BilingualNote, pickText } from "@/lib/i18n/text"
 import { LanguageToggle, useI18n, useT, tr, locale } from "@/lib/i18n"
@@ -119,6 +120,11 @@ export function JobReportView({ job, preview = false }: { job: ServiceJob; previ
 
   return (
     <div className={(preview ? "" : "min-h-dvh ") + "bg-background pb-10"}>
+      {!preview && (
+        <div className="fixed top-[max(0.75rem,env(safe-area-inset-top))] left-3 z-20">
+          <BackButton backTo="/jobs" onlyWithHistory className="shadow-sm" />
+        </div>
+      )}
       <div className="mx-auto flex max-w-lg flex-col gap-4 px-4 pt-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">

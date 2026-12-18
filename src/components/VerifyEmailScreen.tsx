@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/BackButton"
 import { useI18n, useT, tr } from "@/lib/i18n"
 import { VerdeMark } from "@/components/VerdeMark"
 import * as React from "react"
@@ -136,6 +137,7 @@ export function VerifyEmailScreen({ required = false }: { required?: boolean }) 
   return (
     <div className="flex min-h-full flex-col items-center justify-center bg-background px-6 py-10">
       <div className="w-full max-w-sm">
+        {!required && <BackButton backTo="/profile" className="mb-4" />}
         <span className="bg-brand-gradient mb-5 flex size-14 items-center justify-center rounded-2xl text-primary-foreground">
           <VerdeMark className="size-7" />
         </span>

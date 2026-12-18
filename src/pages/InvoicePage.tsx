@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/BackButton"
 import { LanguageToggle, useI18n, useT, locale } from "@/lib/i18n"
 import { VerdeMark } from "@/components/VerdeMark"
 import * as React from "react"
@@ -112,6 +113,11 @@ export function InvoiceView({ invoice, preview = false }: { invoice: Invoice; pr
 
   return (
     <div className={(preview ? "" : "min-h-dvh ") + "bg-background pb-10"}>
+      {!preview && (
+        <div className="fixed top-[max(0.75rem,env(safe-area-inset-top))] left-3 z-20">
+          <BackButton backTo="/billing" onlyWithHistory className="shadow-sm" />
+        </div>
+      )}
       <div className="mx-auto flex max-w-lg items-center justify-between gap-3 px-4 py-4">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-deep-forest text-white">
