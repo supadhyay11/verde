@@ -1,0 +1,121 @@
+name: Build iPhone app (Olivio)
+
+# The iPhone app is the same native Capacitor shell as Android: it loads the
+# live Olivio web app, so website changes reach it automatically. This only
+# needs to run when the shell itself changes.
+#
+# Without the four OLIVIO_IOS_* secrets it only proves the app compiles (no
+# signing). With them it signs the app automatically through the App Store
+# Connect API key, builds the .ipa and uploads it to TestFlight.
+#
+# Secrets (set by the owner, never stored in the repo):
+#   OLIVIO_IOS_API_ISSUER  App Store Connect API issuer ID
+#   OLIVIO_IOS_API_KEY_ID  App Store Connect API key ID
+#   OLIVIO_IOS_API_KEY_P8  contents of the downloaded AuthKey_XXXX.p8 file
+#   OLIVIO_IOS_TEAM_ID     10-character Apple developer team ID
+on:
+  push:
+    branches: [main, olivio-look]
+    paths: ["native-shell/**", ".github/workflows/build-ios-olivio.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-build-olivio
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: native-shell
+    env:
+      API_ISSUER: ${{ secrets.OLIVIO_IOS_API_ISSUER }}
+      API_KEY_ID: ${{ secrets.OLIVIO_IOS_API_KEY_ID }}
+      API_KEY_P8: ${{ secrets.OLIVIO_IOS_API_KEY_P8 }}
+      TEAM_ID: ${{ secrets.OLIVIO_IOS_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: native-shell/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sync the iOS project
+        run: npx cap sync ios
+
+      - name: Check signing secrets
+        id: signing
+        run: |
+          if [ -n "$API_ISSUER" ] && [ -n "$API_KEY_ID" ] && [ -n "$API_KEY_P8" ] && [ -n "$TEAM_ID" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "iOS signing secrets not set: building without signing."
+          fi
+
+      - name: Compile check (unsigned)
+        if: steps.signing.outputs.signed != 'true'
+        working-directory: native-shell/ios/App
+        run: |
+          xcodebuild build \
+            -project App.xcodeproj -scheme App \
+            -sdk iphoneos -configuration Release \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+
+      - name: Write the App Store Connect API key
+        if: steps.signing.outputs.signed == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf "%s" "$API_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_${API_KEY_ID}.p8"
+          chmod 600 "$RUNNER_TEMP/keys/AuthKey_${API_KEY_ID}.p8"
+
+      - name: Archive (signed)
+        if: steps.signing.outputs.signed == 'true'
+        working-directory: native-shell/ios/App
+        run: |
+          xcodebuild archive \
+            -project App.xcodeproj -scheme App \
+            -configuration Release -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/Olivio.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${API_KEY_ID}.p8" \
+            -authenticationKeyID "$API_KEY_ID" \
+            -authenticationKeyIssuerID "$API_ISSUER" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}"
+
+      - name: Export and upload to TestFlight
+        if: steps.signing.outputs.signed == 'true'
+        working-directory: native-shell/ios/App
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Olivio.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${API_KEY_ID}.p8" \
+            -authenticationKeyID "$API_KEY_ID" \
+            -authenticationKeyIssuerID "$API_ISSUER"
+
+      - name: Remove the API key from the runner
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
