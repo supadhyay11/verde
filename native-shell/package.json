@@ -1,0 +1,15 @@
+{
+  "name": "olivio-native-shell",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Olivio iPhone/Android wrapper - loads the live web app in a native shell with store purchases (RevenueCat) and push notifications",
+  "scripts": { "sync": "npx cap sync" },
+  "dependencies": {
+    "@capacitor/android": "^8.5.2",
+    "@capacitor/cli": "^8.5.2",
+    "@capacitor/core": "^8.5.2",
+    "@capacitor/ios": "^8.5.2",
+    "@capacitor/push-notifications": "^8.1.3",
+    "@revenuecat/purchases-capacitor": "latest"
+  }
+}

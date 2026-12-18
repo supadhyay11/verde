@@ -1,0 +1,11 @@
+{
+  "appId": "com.dayolabs.olivio",
+  "appName": "Olivio",
+  "webDir": "www",
+  "server": {
+    "url": "https://verde-gardener-app.web.app",
+    "cleartext": false
+  },
+  "android": { "allowMixedContent": false },
+  "backgroundColor": "#ffffff"
+}

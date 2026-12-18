@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Olivio</string>
+    <string name="title_activity_main">Olivio</string>
+    <string name="package_name">com.dayolabs.olivio</string>
+    <string name="custom_url_scheme">com.dayolabs.olivio</string>
+</resources>
