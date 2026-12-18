@@ -55,7 +55,7 @@ jobs:
           echo "stray characters: $(printf "%s" "$clean" | tr -d 'A-Za-z0-9+/=' | fold -w1 | sort | uniq -c | tr '\n' ' ')"
           echo "first 3 / last 3 positions are letters? $(printf "%s" "$clean" | head -c3 | tr -d 'A-Za-z0-9+/=' | wc -c) / $(printf "%s" "$clean" | tail -c3 | tr -d 'A-Za-z0-9+/=' | wc -c) stray"
           if [ -n "$KEYSTORE_BASE64" ]; then
-            printf "%s" "$KEYSTORE_BASE64" | tr -d "[:space:]" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+            printf "%s" "$KEYSTORE_BASE64" | tr -cd "A-Za-z0-9+/=" | base64 -d > "$RUNNER_TEMP/upload.keystore"
             echo "OLIVIO_KEYSTORE_PATH=$RUNNER_TEMP/upload.keystore" >> "$GITHUB_ENV"
             echo "SIGNED=true" >> "$GITHUB_ENV"
             export OLIVIO_KEYSTORE_PATH="$RUNNER_TEMP/upload.keystore"
