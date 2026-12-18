@@ -21,12 +21,12 @@ interface TeamPlan {
 
 // Yearly = about two months free (17% off twelve monthly payments).
 const INCLUDED: { icon: string; label: string }[] = [
-  { icon: "route", label: "Job scheduling and route map" },
-  { icon: "photo_camera", label: "Photo job reports for customers" },
-  { icon: "receipt_long", label: "Invoicing with Venmo and Zelle" },
-  { icon: "forum", label: "Customer chat" },
-  { icon: "groups", label: "Technician accounts with phone sign-in" },
-  { icon: "translate", label: "English and Spanish" },
+  { icon: "route", label: "Smart job scheduling & route maps" },
+  { icon: "photo_camera", label: "Professional service reports with photos" },
+  { icon: "receipt_long", label: "Easy invoicing with Venmo & Zelle" },
+  { icon: "forum", label: "Direct customer messaging" },
+  { icon: "groups", label: "Crew accounts with easy phone sign-in" },
+  { icon: "translate", label: "Bilingual experience — English & Español" },
 ]
 
 const PLAN_CARDS: {
