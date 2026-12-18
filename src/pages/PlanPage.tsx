@@ -20,6 +20,15 @@ interface TeamPlan {
 }
 
 // Yearly = about two months free (17% off twelve monthly payments).
+const INCLUDED: { icon: string; label: string }[] = [
+  { icon: "route", label: "Job scheduling and route map" },
+  { icon: "photo_camera", label: "Photo job reports for customers" },
+  { icon: "receipt_long", label: "Invoicing with Venmo and Zelle" },
+  { icon: "forum", label: "Customer chat" },
+  { icon: "groups", label: "Technician accounts with phone sign-in" },
+  { icon: "translate", label: "English and Spanish" },
+]
+
 const PLAN_CARDS: {
   key: PlanKey
   name: string
@@ -200,7 +209,7 @@ export function PlanPage() {
                   </li>
                   <li className="flex items-center gap-2">
                     <Icon name="check" className="text-[18px] text-primary" />
-                    {t("Every feature included")}
+                    {t("All features included")}
                   </li>
                 </ul>
                 {current ? (
@@ -227,6 +236,19 @@ export function PlanPage() {
               </div>
             )
           })}
+          <Surface className="flex flex-col gap-3">
+            <p className="font-display font-semibold">{t("Included in every plan")}</p>
+            <ul className="grid grid-cols-1 gap-2.5 text-sm">
+              {INCLUDED.map((f) => (
+                <li key={f.label} className="flex items-center gap-3">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sage text-primary">
+                    <Icon name={f.icon} className="text-[18px]" />
+                  </span>
+                  {t(f.label)}
+                </li>
+              ))}
+            </ul>
+          </Surface>
           {!native && info?.hasWebSubscription && (
             <button
               type="button"

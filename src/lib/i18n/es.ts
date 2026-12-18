@@ -812,4 +812,12 @@ export const ES: Record<string, string> = {
   "Add Technician": "Agregar técnico",
   "Text them the sign-in steps": "Enviarle los pasos por mensaje",
   "No password needed. Send them the steps below; when they enter their number, Olivio texts them a 6-digit code to sign in.": "No se necesita contraseña. Envíele los pasos; al ingresar su número, Olivio le envía un código de 6 dígitos para entrar.",
+  "Included in every plan": "Incluido en todos los planes",
+  "Job scheduling and route map": "Programación de trabajos y mapa de ruta",
+  "Photo job reports for customers": "Informes de trabajo con fotos para clientes",
+  "Invoicing with Venmo and Zelle": "Facturación con Venmo y Zelle",
+  "Customer chat": "Chat con clientes",
+  "Technician accounts with phone sign-in": "Cuentas de técnicos con inicio de sesión por teléfono",
+  "English and Spanish": "Inglés y español",
+  "All features included": "Todas las funciones incluidas",
 }
