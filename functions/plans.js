@@ -48,7 +48,14 @@ async function countTechnicians(db, businessId) {
     .where("role", "==", "provider")
     .count()
     .get()
-  return snap.data().count
+  // Pending phone invites hold a seat too, so the limit can't be dodged by
+  // inviting many numbers before anyone signs in.
+  const pending = await db
+    .collection("teamInvites")
+    .where("businessId", "==", businessId)
+    .count()
+    .get()
+  return snap.data().count + pending.data().count
 }
 
 async function getPlanInfo(db, businessId) {

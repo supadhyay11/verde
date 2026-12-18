@@ -3,8 +3,11 @@ import * as React from "react"
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  RecaptchaVerifier,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPhoneNumber,
+  type ConfirmationResult,
   signOut,
   updateProfile,
   type User as FirebaseUser,
@@ -72,6 +75,11 @@ interface AuthContextValue {
    * identifier - see resolveLoginEmail below for how a phone number gets
    * resolved to the matching account's email first. */
   signInWithIdentifier: (identifier: string, password: string) => Promise<void>
+  /** Technician sign-in: texts a 6-digit code to the phone number. */
+  sendPhoneCode: (phone: string) => Promise<void>
+  /** Checks the code; on success the technician is signed in (the first time,
+   * their team invite is turned into their profile). */
+  confirmPhoneCode: (code: string) => Promise<void>
   signUp: (input: SignUpInput) => Promise<void>
   logout: () => Promise<void>
   resetPassword: (email: string) => Promise<void>
@@ -268,6 +276,73 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     []
   )
 
+  const phoneConfirmRef = React.useRef<ConfirmationResult | null>(null)
+  const recaptchaRef = React.useRef<RecaptchaVerifier | null>(null)
+
+  const sendPhoneCode = React.useCallback(async (phone: string) => {
+    setError(null)
+    clearImpersonatingSession()
+    const digits = phone.replace(/\D/g, "")
+    const e164 =
+      phone.trim().startsWith("+") ? `+${digits}`
+      : digits.length === 10 ? `+1${digits}`
+      : digits.length === 11 && digits.startsWith("1") ? `+${digits}`
+      : null
+    if (!e164) {
+      const msg = tr("That doesn't look like a valid phone number.")
+      setError(msg)
+      throw new Error(msg)
+    }
+    try {
+      // Fresh invisible reCAPTCHA each time (Firebase requires it for texts).
+      recaptchaRef.current?.clear()
+      recaptchaRef.current = new RecaptchaVerifier(auth, "recaptcha-holder", { size: "invisible" })
+      phoneConfirmRef.current = await signInWithPhoneNumber(auth, e164, recaptchaRef.current)
+    } catch (err) {
+      recaptchaRef.current?.clear()
+      recaptchaRef.current = null
+      const code = (err as { code?: string })?.code ?? ""
+      const msg =
+        code === "auth/too-many-requests"
+          ? tr("Too many attempts. Please wait a few minutes and try again.")
+          : code === "auth/invalid-phone-number"
+            ? tr("That doesn't look like a valid phone number.")
+            : tr("We couldn't send the code. Check the number and try again.")
+      setError(msg)
+      throw err
+    }
+  }, [])
+
+  const confirmPhoneCode = React.useCallback(async (code: string) => {
+    setError(null)
+    const confirmation = phoneConfirmRef.current
+    if (!confirmation) {
+      const msg = tr("Request a new code first.")
+      setError(msg)
+      throw new Error(msg)
+    }
+    // Hold the "no profile yet" check off while the invite is turned into a profile.
+    signingUpRef.current = true
+    try {
+      await confirmation.confirm(code.trim())
+      await httpsCallable(functions, "claimTechnicianInvite")({})
+      phoneConfirmRef.current = null
+    } catch (err) {
+      const fn = (err as { code?: string })?.code ?? ""
+      const msg =
+        fn === "functions/not-found"
+          ? tr("This number hasn't been added to a team. Ask your garden service to add you.")
+          : fn === "auth/invalid-verification-code" || fn === "auth/code-expired"
+            ? tr("That code isn't right. Check it and try again.")
+            : tr("We couldn't sign you in. Please try again.")
+      setError(msg)
+      if (fn.startsWith("functions/")) signOut(auth).catch(() => {})
+      throw err
+    } finally {
+      signingUpRef.current = false
+    }
+  }, [])
+
   const signUp = React.useCallback(async (input: SignUpInput) => {
     setError(null)
     clearImpersonatingSession()
@@ -459,6 +534,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       refreshEmailVerified,
       signIn,
       signInWithIdentifier,
+      sendPhoneCode,
+      confirmPhoneCode,
       signUp,
       logout,
       resetPassword,
@@ -475,6 +552,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       refreshEmailVerified,
       signIn,
       signInWithIdentifier,
+      sendPhoneCode,
+      confirmPhoneCode,
       signUp,
       logout,
       resetPassword,

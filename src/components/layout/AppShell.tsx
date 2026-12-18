@@ -72,7 +72,7 @@ function VerifyEmailBanner() {
 
   // `emailVerified === undefined` just means Firebase Auth hasn't reported a
   // value back yet, not that it's actually unverified.
-  if (user?.role !== "provider" || emailVerified !== false || isImpersonatingSession()) return null
+  if (user?.role !== "provider" || !user.email || emailVerified !== false || isImpersonatingSession()) return null
   // Technicians added with only a phone number sign in through a made-up
   // "@technicians.verde.internal" address (functions/team.js). Nothing can
   // be delivered there, so don't ask them to verify it.

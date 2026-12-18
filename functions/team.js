@@ -1,4 +1,3 @@
-const crypto = require("crypto")
 const { onCall, HttpsError } = require("firebase-functions/v2/https")
 const { getFirestore, FieldValue } = require("firebase-admin/firestore")
 const { getAuth } = require("firebase-admin/auth")
@@ -22,36 +21,8 @@ const { assertRoomForTechnician } = require("./plans")
  * once, here, in trusted server code.
  */
 
-function randomTempPassword() {
-  // Only used when the admin doesn't type their own password - see
-  // createTechnician below. Avoids visually-ambiguous characters since
-  // it'll likely be read off a phone screen or texted by hand.
-  // crypto.randomInt, not Math.random - this is a real login password.
-  const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"
-  let out = ""
-  for (let i = 0; i < 12; i++) {
-    out += alphabet[crypto.randomInt(alphabet.length)]
-  }
-  return out
-}
-
 function normalizePhoneDigits(raw) {
   return (raw || "").replace(/\D/g, "")
-}
-
-// Firebase Auth's email/password sign-in provider always needs an email
-// under the hood, even for an account that's meant to sign in by phone
-// number (see resolveLoginEmail.js - the client resolves a typed phone
-// number to this same synthetic address, then signs in with it and the
-// password normally). ".internal" is not a real, resolvable domain -
-// nothing is ever sent there - so this can never collide with, or
-// accidentally email, a real address. It's deterministic from the
-// phone's digits, so re-adding the same phone number reliably hits
-// Firebase's "email already exists" error instead of silently creating
-// a second, confusing account for the same person.
-function syntheticEmailForPhone(phone) {
-  const digits = normalizePhoneDigits(phone)
-  return `tech-${digits}@technicians.tadpool.internal`
 }
 
 async function requireCallingAdmin(db, callerUid) {
@@ -73,91 +44,137 @@ async function requireCallingAdmin(db, callerUid) {
   return caller
 }
 
+/** US/Canada number as typed -> E.164 ("+19256280936"), or null. */
+function toE164(raw) {
+  const digits = normalizePhoneDigits(raw)
+  if (digits.length === 10) return `+1${digits}`
+  if (digits.length === 11 && digits.startsWith("1")) return `+${digits}`
+  if ((raw || "").trim().startsWith("+") && digits.length >= 8 && digits.length <= 15) return `+${digits}`
+  return null
+}
+
+/**
+ * Adds a technician by PHONE NUMBER only. No login is created here and no
+ * password is shared: this saves a pending invite (teamInvites/{e164}).
+ * The technician opens Olivio, types that same number, gets a text-message
+ * code (Firebase phone sign-in) and, once the code is right,
+ * claimTechnicianInvite below turns the invite into their team login.
+ * Admins (email + password) still sign up on their own; this is only for
+ * technicians. Server-only collection - no client rules open.
+ */
 exports.createTechnician = onCall(async (request) => {
   const db = getFirestore()
   const caller = await requireCallingAdmin(db, request.auth?.uid)
-  // Plan limit (Pro: 3, Premium: 10). Checked here, on the server, so it
-  // can't be skipped from the app. See plans.js.
+  // Plan limit (Pro: 3, Premium: 10) - counts pending invites too.
   await assertRoomForTechnician(db, caller.businessId)
 
   const name = typeof request.data?.name === "string" ? request.data.name.trim() : ""
-  const rawEmail = typeof request.data?.email === "string" ? request.data.email.trim() : ""
-  const rawPhone = typeof request.data?.phone === "string" ? request.data.phone.trim() : ""
-  const businessRole = request.data?.businessRole === "admin" ? "admin" : "technician"
-
+  const phone = toE164(request.data?.phone)
   if (!name) throw new HttpsError("invalid-argument", "A name is required.")
-  if (!rawEmail && !rawPhone) {
-    throw new HttpsError("invalid-argument", "An email or phone number is required.")
-  }
-  if (rawPhone && normalizePhoneDigits(rawPhone).length < 7) {
+  if (!phone) {
     throw new HttpsError("invalid-argument", "That doesn't look like a valid phone number.")
   }
 
-  // The admin can type their own password for the new teammate, or leave
-  // it blank to get a random one generated here - either way it comes
-  // back in the response so it can be shared with them once.
-  const requestedPassword =
-    typeof request.data?.password === "string" ? request.data.password : ""
-  if (requestedPassword && requestedPassword.length < 6) {
-    throw new HttpsError("invalid-argument", "Password should be at least 6 characters.")
-  }
-  const password = requestedPassword || randomTempPassword()
-
-  // Signing in by email is the normal case; signing in by phone reuses
-  // the same synthetic-email trick the client already uses to resolve a
-  // typed phone number to an account (see resolveLoginEmail.js) - the
-  // technician still ends up with a real Firebase Auth email/password
-  // account, they just never see or use that email themselves.
-  const authEmail = rawEmail || syntheticEmailForPhone(rawPhone)
-
-  const auth = getAuth()
-
-  let uid
+  // One account per number: refuse if it is already a login or already invited.
   try {
-    const created = await auth.createUser({
-      email: authEmail,
-      password,
-      displayName: name,
-    })
-    uid = created.uid
+    await getAuth().getUserByPhoneNumber(phone)
+    throw new HttpsError("already-exists", "An account with that phone number already exists.")
   } catch (err) {
-    if (err?.code === "auth/email-already-exists") {
-      throw new HttpsError(
-        "already-exists",
-        rawEmail
-          ? "An account with that email already exists."
-          : "An account with that phone number already exists."
-      )
-    }
-    if (err?.code === "auth/invalid-password") {
-      throw new HttpsError("invalid-argument", "Password should be at least 6 characters.")
-    }
-    throw new HttpsError(
-      "internal",
-      rawEmail
-        ? "Couldn't create that login. Double-check the email and try again."
-        : "Couldn't create that login. Double-check the phone number and try again."
-    )
+    if (err instanceof HttpsError) throw err
+    if (err?.code !== "auth/user-not-found") throw new HttpsError("internal", "Couldn't check that number. Try again.")
   }
+  const digits = normalizePhoneDigits(phone)
+  const taken = await db.collection("users").where("phoneDigits", "==", digits).limit(1).get()
+  if (!taken.empty) {
+    throw new HttpsError("already-exists", "An account with that phone number already exists.")
+  }
+  const ref = db.collection("teamInvites").doc(digits)
+  const existing = await ref.get()
+  if (existing.exists) {
+    throw new HttpsError("already-exists", "That number has already been invited.")
+  }
+  await ref.set({
+    businessId: caller.businessId,
+    name,
+    phone,
+    businessRole: "technician",
+    invitedBy: request.auth.uid,
+    createdAt: FieldValue.serverTimestamp(),
+  })
+  return { phone }
+})
 
-  try {
-    await db.collection("users").doc(uid).set({
-      businessId: caller.businessId,
+/** Pending (not yet signed in) technician invites for the caller's business. */
+exports.listTechnicianInvites = onCall(async (request) => {
+  const db = getFirestore()
+  const caller = await requireCallingAdmin(db, request.auth?.uid)
+  const snap = await db.collection("teamInvites").where("businessId", "==", caller.businessId).get()
+  return {
+    invites: snap.docs.map((d) => ({ id: d.id, name: d.data().name, phone: d.data().phone })),
+  }
+})
+
+exports.cancelTechnicianInvite = onCall(async (request) => {
+  const db = getFirestore()
+  const caller = await requireCallingAdmin(db, request.auth?.uid)
+  const id = request.data?.id
+  if (typeof id !== "string" || !id) throw new HttpsError("invalid-argument", "id is required.")
+  const ref = db.collection("teamInvites").doc(id)
+  const snap = await ref.get()
+  if (!snap.exists || snap.data().businessId !== caller.businessId) {
+    throw new HttpsError("not-found", "That invite no longer exists.")
+  }
+  await ref.delete()
+  return { ok: true }
+})
+
+/**
+ * Called by a technician right after they pass the text-message code. The
+ * phone number comes from their verified sign-in token (never from the
+ * request), so only the real owner of an invited number can claim it.
+ * First time: creates their team profile and deletes the invite. Later
+ * sign-ins: the profile already exists, nothing to do.
+ */
+exports.claimTechnicianInvite = onCall(async (request) => {
+  const uid = request.auth?.uid
+  if (!uid) throw new HttpsError("unauthenticated", "You must be signed in.")
+  const db = getFirestore()
+  const userRef = db.collection("users").doc(uid)
+  if ((await userRef.get()).exists) return { ok: true, existing: true }
+
+  const phone = request.auth.token?.phone_number
+  if (!phone) throw new HttpsError("failed-precondition", "Sign in with your phone number first.")
+  const digits = normalizePhoneDigits(phone)
+  const inviteRef = db.collection("teamInvites").doc(digits)
+
+  const result = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(inviteRef)
+    if (!snap.exists) return null
+    const invite = snap.data()
+    tx.set(userRef, {
+      businessId: invite.businessId,
       role: "provider",
-      businessRole,
-      name,
-      email: authEmail,
-      phone: rawPhone || null,
+      businessRole: invite.businessRole ?? "technician",
+      name: invite.name,
+      email: null,
+      phone: invite.phone,
+      phoneDigits: digits,
       createdAt: FieldValue.serverTimestamp(),
     })
-  } catch (err) {
-    // Roll back the just-created auth account so a failed team-add never
-    // leaves an orphaned login nobody can see or use.
-    await auth.deleteUser(uid).catch(() => {})
-    throw new HttpsError("internal", "Couldn't finish setting up that account. Try again.")
-  }
+    tx.delete(inviteRef)
+    return invite
+  })
 
-  return { uid, password, signInWith: rawEmail || rawPhone }
+  if (!result) {
+    // Not invited: don't leave a stray login behind.
+    await getAuth().deleteUser(uid).catch(() => {})
+    throw new HttpsError(
+      "not-found",
+      "This number hasn't been added to a team. Ask your garden service to add you."
+    )
+  }
+  await getAuth().updateUser(uid, { displayName: result.name }).catch(() => {})
+  return { ok: true, existing: false }
 })
 
 exports.updateTeamMemberRole = onCall(async (request) => {

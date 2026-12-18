@@ -1,7 +1,7 @@
 import { useT, tr } from "@/lib/i18n"
 import * as React from "react"
 import { httpsCallable } from "firebase/functions"
-import { Check, Copy, Dices, Plus, ShieldCheck, Trash2, UserCog, Users, X } from "lucide-react"
+import { Check, Copy, Plus, ShieldCheck, Trash2, UserCog, Users, X } from "lucide-react"
 import { Link } from "react-router-dom"
 import { Pill } from "@/components/olivio/ui"
 import { TopBar } from "@/components/TopBar"
@@ -13,18 +13,6 @@ import { functions } from "@/lib/firebase"
 import { useAuth } from "@/lib/auth-context"
 import { useJobsStore } from "@/lib/jobs-store"
 import type { BusinessRole } from "@/types"
-
-// Same visually-unambiguous alphabet the server falls back to when the
-// admin doesn't type their own password (see randomTempPassword in
-// functions/team.js) - used here only for the optional "Generate" button.
-const PASSWORD_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"
-function generatePassword() {
-  let out = ""
-  for (let i = 0; i < 10; i++) {
-    out += PASSWORD_ALPHABET[Math.floor(Math.random() * PASSWORD_ALPHABET.length)]
-  }
-  return out
-}
 
 const ROLE_LABEL: Record<BusinessRole, string> = {
   admin: "Admin",
@@ -87,18 +75,21 @@ export function TeamPage() {
 
   const [adding, setAdding] = React.useState(false)
   const [name, setName] = React.useState("")
-  // Accepts either an email or a phone number, same as the sign-in
-  // field on LoginPage - whichever the technician will type to log in.
-  const [identifier, setIdentifier] = React.useState("")
-  const [password, setPassword] = React.useState("")
-  const [newRole, setNewRole] = React.useState<BusinessRole>("technician")
+  const [phone, setPhone] = React.useState("")
   const [submitting, setSubmitting] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
-  const [created, setCreated] = React.useState<{
-    name: string
-    signInWith: string
-    password: string
-  } | null>(null)
+  const [created, setCreated] = React.useState<{ name: string; phone: string } | null>(null)
+  // Technicians who were added but haven't signed in yet.
+  const [pending, setPending] = React.useState<{ id: string; name: string; phone: string }[]>([])
+  const loadPending = React.useCallback(() => {
+    httpsCallable<unknown, { invites: { id: string; name: string; phone: string }[] }>(
+      functions,
+      "listTechnicianInvites"
+    )({})
+      .then((res) => setPending(res.data.invites ?? []))
+      .catch(() => setPending([]))
+  }, [])
+  React.useEffect(loadPending, [loadPending, team.length])
 
   const [busyUid, setBusyUid] = React.useState<string | null>(null)
   const [rowError, setRowError] = React.useState<string | null>(null)
@@ -106,40 +97,40 @@ export function TeamPage() {
 
   function resetAddForm() {
     setName("")
-    setIdentifier("")
-    setPassword("")
-    setNewRole("technician")
+    setPhone("")
     setError(null)
   }
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault()
-    const trimmedIdentifier = identifier.trim()
-    if (!name.trim() || !trimmedIdentifier) return
-    if (password && password.length < 6) {
-      setError(t("Password should be at least 6 characters."))
-      return
-    }
-    const isEmail = trimmedIdentifier.includes("@")
+    if (!name.trim() || !phone.trim()) return
     setSubmitting(true)
     setError(null)
     try {
-      const call = httpsCallable(functions, "createTechnician")
-      const res = await call({
-        name: name.trim(),
-        email: isEmail ? trimmedIdentifier : undefined,
-        phone: isEmail ? undefined : trimmedIdentifier,
-        password: password || undefined,
-        businessRole: newRole,
-      })
-      const data = res.data as { password: string; signInWith: string }
-      setCreated({ name: name.trim(), signInWith: data.signInWith, password: data.password })
+      await httpsCallable(functions, "createTechnician")({ name: name.trim(), phone: phone.trim() })
+      setCreated({ name: name.trim(), phone: phone.trim() })
       setAdding(false)
       resetAddForm()
+      loadPending()
+      httpsCallable<unknown, TeamPlan>(functions, "getTeamPlan")({}).then((r) => setPlan(r.data)).catch(() => {})
     } catch (err) {
       setError(err instanceof Error ? err.message : t("Couldn't add that teammate."))
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  async function handleCancelInvite(id: string) {
+    setBusyUid(id)
+    setRowError(null)
+    try {
+      await httpsCallable(functions, "cancelTechnicianInvite")({ id })
+      loadPending()
+      httpsCallable<unknown, TeamPlan>(functions, "getTeamPlan")({}).then((r) => setPlan(r.data)).catch(() => {})
+    } catch (err) {
+      setRowError(err instanceof Error ? err.message : t("Couldn't remove that teammate."))
+    } finally {
+      setBusyUid(null)
     }
   }
 
@@ -211,23 +202,17 @@ export function TeamPage() {
           <Card className="gap-3 border-success/30 bg-success/5 p-4">
             <div className="flex items-center justify-between">
               <p className="flex items-center gap-1.5 text-sm font-semibold text-success">
-                <ShieldCheck className="size-4" /> {created.name}{t("'s account is ready")}
+                <ShieldCheck className="size-4" /> {created.name} {t("is added")}
               </p>
               <Button variant="ghost" size="sm" onClick={() => setCreated(null)}>
                 <X className="size-4" />
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              {t("Share these sign-in details with")} {created.name} {t("- they should change the password from Profile once they've signed in.")}
-              {created.signInWith.includes("@")
-                ? ""
-                : " " + t("They'll sign in with this phone number - email-based password reset won't work for this account, so if they forget it, come back here and remove/re-add them with a new password instead.")}
+              {t("No password needed. Tell them to open Olivio, tap Technician (phone), and enter this number. We'll text them a code to sign in.")}
             </p>
-            <CopyableCredential
-              label={created.signInWith.includes("@") ? t("Email") : t("Phone Number")}
-              value={created.signInWith}
-            />
-            <CopyableCredential label={t("Password")} value={created.password} />
+            <CopyableCredential label={t("Phone Number")} value={created.phone} />
+            <CopyableCredential label={t("Sign-in page")} value="https://verde-gardener-app.web.app/login" />
           </Card>
         )}
 
@@ -308,6 +293,32 @@ export function TeamPage() {
           })}
         </div>
 
+        {pending.map((inv) => (
+          <Card key={inv.id} className="gap-2 p-4">
+            <div className="flex items-center gap-3">
+              <span className="font-display flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
+                {inv.name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="font-display truncate text-[15px] font-semibold">{inv.name}</p>
+                <p className="truncate text-sm text-muted-foreground">{inv.phone}</p>
+              </div>
+              <Pill tone="neutral">{t("Waiting to sign in")}</Pill>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-destructive hover:text-destructive"
+                disabled={busyUid === inv.id}
+                aria-label={t("Cancel invite")}
+                onClick={() => handleCancelInvite(inv.id)}
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            </div>
+          </Card>
+        ))}
+
         {adding ? (
           <Card className="gap-3 p-4">
             <p className="flex items-center gap-1.5 text-sm font-semibold">
@@ -319,52 +330,19 @@ export function TeamPage() {
                 <Input id="techName" value={name} onChange={(e) => setName(e.target.value)} required />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="techIdentifier">{t("Email or Phone Number")}</Label>
+                <Label htmlFor="techPhone">{t("Phone Number")}</Label>
                 <Input
-                  id="techIdentifier"
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder={t("name@example.com or (555) 123-4567")}
+                  id="techPhone"
+                  type="tel"
+                  inputMode="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="(555) 123-4567"
                   required
                 />
                 <p className="text-xs text-muted-foreground">
-                  {t("Whatever they'll type to log in - an email or a phone number, either works.")}
+                  {t("They'll sign in with this number. We text them a 6-digit code, so no password is needed.")}
                 </p>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="techPassword">{t("Password")}</Label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-auto p-0 text-xs font-medium text-primary"
-                    onClick={() => setPassword(generatePassword())}
-                  >
-                    <Dices className="size-3.5" /> {t("Generate one")}
-                  </Button>
-                </div>
-                <Input
-                  id="techPassword"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={t("At least 6 characters")}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t("Set this yourself, or leave it blank and we'll generate one you can copy after adding them.")}
-                </p>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="techRole">{t("Role")}</Label>
-                <select
-                  id="techRole"
-                  value={newRole}
-                  onChange={(e) => setNewRole(e.target.value as BusinessRole)}
-                  className="h-11 w-full rounded-lg border border-border bg-card px-3 text-sm"
-                >
-                  <option value="technician">{t("Technician - completes assigned jobs")}</option>
-                  <option value="admin">{t("Admin - full access, same as you")}</option>
-                </select>
               </div>
               {error && <p className="text-sm text-destructive">{error}</p>}
               <div className="flex gap-2">

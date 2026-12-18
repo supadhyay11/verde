@@ -11,7 +11,12 @@ export function LoginPage() {
   const [password, setPassword] = React.useState("")
   const [submitting, setSubmitting] = React.useState(false)
   const [showPassword, setShowPassword] = React.useState(false)
-  const { signInWithIdentifier, error, clearError } = useAuth()
+  const { signInWithIdentifier, sendPhoneCode, confirmPhoneCode, error, clearError } = useAuth()
+  // Technicians sign in with a texted code instead of a password.
+  const [mode, setMode] = React.useState<"email" | "phone">("email")
+  const [phone, setPhone] = React.useState("")
+  const [code, setCode] = React.useState("")
+  const [codeSent, setCodeSent] = React.useState(false)
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -30,6 +35,40 @@ export function LoginPage() {
       setSubmitting(false)
     }
   }
+
+  function goAfterSignIn() {
+    const from = (location.state as { from?: string } | null)?.from
+    navigate(from && /^\/(?!\/)/.test(from) ? from : "/dashboard", { replace: true })
+  }
+
+  async function handlePhoneSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    clearError()
+    setSubmitting(true)
+    try {
+      if (!codeSent) {
+        await sendPhoneCode(phone)
+        setCodeSent(true)
+      } else {
+        await confirmPhoneCode(code)
+        goAfterSignIn()
+      }
+    } catch {
+      // error text is set by the auth context
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  function switchMode(next: "email" | "phone") {
+    clearError()
+    setMode(next)
+    setCodeSent(false)
+    setCode("")
+  }
+
+  const inputClass =
+    "h-[52px] w-full rounded-lg border border-[#E2E8E3] bg-white px-4 text-base text-[#16231D] placeholder:text-[#64736B] focus:border-[#247A52] focus:outline-none focus:ring-[3px] focus:ring-[#B9D8C6]"
 
   return (
     <div
@@ -87,10 +126,90 @@ export function LoginPage() {
             </p>
           </div>
 
+          <div className="flex rounded-full bg-[#E7EFE8] p-1 text-sm font-semibold">
+            {(["email", "phone"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => switchMode(m)}
+                className={`h-10 flex-1 rounded-full ${mode === m ? "bg-white text-[#174C3C] shadow-sm" : "text-[#64736B]"}`}
+              >
+                {m === "email" ? t("Email") : t("Technician (phone)")}
+              </button>
+            ))}
+          </div>
+
+          {mode === "phone" && (
+            <form onSubmit={handlePhoneSubmit} className="flex flex-col gap-4 lg:gap-[18px]">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="login-phone" className="text-sm font-semibold">
+                  {t("Phone number")}
+                </label>
+                <input
+                  id="login-phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="(555) 123-4567"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  disabled={codeSent}
+                  required
+                  className={inputClass}
+                />
+                <p className="text-xs text-[#64736B]">
+                  {t("Use the number your garden service added for you. We'll text you a 6-digit code.")}
+                </p>
+              </div>
+              {codeSent && (
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="login-code" className="text-sm font-semibold">
+                    {t("6-digit code")}
+                  </label>
+                  <input
+                    id="login-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    placeholder="123456"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                    required
+                    autoFocus
+                    className={`${inputClass} tracking-[0.4em]`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearError()
+                      setCodeSent(false)
+                      setCode("")
+                    }}
+                    className="self-start text-sm font-semibold text-[#247A52] hover:underline"
+                  >
+                    {t("Use a different number or resend the code")}
+                  </button>
+                </div>
+              )}
+              {error && <p className="text-sm text-destructive">{error}</p>}
+              <button
+                type="submit"
+                disabled={submitting || (codeSent && code.length < 6)}
+                className="mt-1 flex h-14 items-center justify-center gap-2 rounded-full bg-[#247A52] text-[17px] font-bold text-white disabled:opacity-60"
+              >
+                {submitting ? t("Please wait...") : codeSent ? t("Verify and sign in") : t("Text me a code")}
+                <ArrowRight className="size-5" />
+              </button>
+            </form>
+          )}
+          <div id="recaptcha-holder" />
+
+          {mode === "email" && (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4 lg:gap-[18px]">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="login-id" className="text-sm font-semibold">
-                {t("Email or phone number")}
+                {t("Email")}
               </label>
               <input
                 id="login-id"
@@ -98,7 +217,7 @@ export function LoginPage() {
                 inputMode="email"
                 autoCapitalize="none"
                 autoComplete="username"
-                placeholder={t("you@example.com or (555) 123-4567")}
+                placeholder="you@example.com"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 required
@@ -151,6 +270,7 @@ export function LoginPage() {
               <ArrowRight className="size-5" />
             </button>
           </form>
+          )}
 
           <div className="flex items-center gap-3 text-[13px] text-[#64736B] lg:hidden">
             <div className="h-px flex-1 bg-[#E2E8E3]" />

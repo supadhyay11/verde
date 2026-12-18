@@ -132,13 +132,16 @@ exports.selfDeleteAccount = selfDeleteAccount
 // Lets a business admin add technician (or additional admin) logins
 // under their own business, change a teammate's role, or remove one.
 // See functions/team.js.
-const { createTechnician, updateTeamMemberRole, removeTeamMember } = require("./team")
+const { createTechnician, updateTeamMemberRole, removeTeamMember, listTechnicianInvites, cancelTechnicianInvite, claimTechnicianInvite } = require("./team")
 
 const { resetCustomerAccess } = require("./reset-customer-access")
 exports.resetCustomerAccess = resetCustomerAccess
 exports.createTechnician = createTechnician
 exports.updateTeamMemberRole = updateTeamMemberRole
 exports.removeTeamMember = removeTeamMember
+exports.listTechnicianInvites = listTechnicianInvites
+exports.cancelTechnicianInvite = cancelTechnicianInvite
+exports.claimTechnicianInvite = claimTechnicianInvite
 
 // Every Sunday 10am: emails a "create your account" reminder to
 // unclaimed customers who have an email on file. See
