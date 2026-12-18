@@ -72,6 +72,21 @@ exports.sendSupportMessage = onCall(
     const email = caller?.email || null
     const role = caller?.role || "unknown"
 
+    // Which business is this from? (A technician or an owner's account points at one.)
+    let biz = null
+    if (caller?.businessId) {
+      const bizSnap = await db.collection("businesses").doc(caller.businessId).get()
+      biz = bizSnap.exists ? bizSnap.data() : null
+    }
+    const phone = caller?.phone || null
+    const businessLines = [
+      `Business: ${biz?.name || "(not found)"}`,
+      ...(biz?.address ? [`Business address: ${biz.address}`] : []),
+      ...(biz?.phone ? [`Business phone: ${biz.phone}`] : []),
+      ...(caller?.businessId ? [`Business ID: ${caller.businessId}`] : []),
+      ...(caller?.businessRole ? [`Their role in the business: ${caller.businessRole}`] : []),
+    ]
+
     const apiKey = (RESEND_API_KEY.value() || "").trim()
     const from = (RESEND_SUPPORT_FROM_EMAIL.value() || "").trim()
     if (!apiKey || !from) {
@@ -83,10 +98,11 @@ exports.sendSupportMessage = onCall(
       from,
       to: SUPPORT_INBOXES,
       replyTo: email ?? undefined,
-      subject: `Olivio support request from ${name} (${role})`,
+      subject: `Olivio support request from ${name}${biz?.name ? ` - ${biz.name}` : ""} (${role})`,
       text: [
-        `From: ${name}${email ? ` <${email}>` : ""}`,
-        `Role: ${role}`,
+        `From: ${name}${email ? ` <${email}>` : ""}${!email && phone ? ` (phone ${phone})` : ""}`,
+        `Account type: ${role}`,
+        ...businessLines,
         "",
         message.trim(),
       ].join("\n"),
