@@ -54,3 +54,11 @@ export function invoiceTextMessage(
     ? `Hola ${customer}, su factura de ${business} por ${amount} está lista: ${link}`
     : `Hi ${customer}, your invoice from ${business} for ${amount} is ready: ${link}`
 }
+
+/** Heads-up text sent from the admin's own phone when they add a technician. */
+export function technicianWelcomeMessage(lang: "en" | "es", name: string): string {
+  const link = "https://verde-gardener-app.web.app/login"
+  return lang === "es"
+    ? `Hola ${name}, lo agregué al equipo en Olivio. Abra ${link}, toque "Técnico (teléfono)" e ingrese este número. Le llegará un código de 6 dígitos para entrar.`
+    : `Hi ${name}, I added you to the team on Olivio. Open ${link}, tap "Technician (phone)" and enter this number. You'll get a 6-digit code by text to sign in.`
+}

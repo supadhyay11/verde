@@ -810,4 +810,6 @@ export const ES: Record<string, string> = {
   "Cancel invite": "Cancelar invitación",
   "They'll sign in with this number. We text them a 6-digit code, so no password is needed.": "Iniciará sesión con este número. Le enviamos un código de 6 dígitos, así que no necesita contraseña.",
   "Add Technician": "Agregar técnico",
+  "Text them the sign-in steps": "Enviarle los pasos por mensaje",
+  "No password needed. Send them the steps below; when they enter their number, Olivio texts them a 6-digit code to sign in.": "No se necesita contraseña. Envíele los pasos; al ingresar su número, Olivio le envía un código de 6 dígitos para entrar.",
 }

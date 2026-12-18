@@ -1,4 +1,4 @@
-import { useT, tr } from "@/lib/i18n"
+import { useT, tr, getLang } from "@/lib/i18n"
 import * as React from "react"
 import { httpsCallable } from "firebase/functions"
 import { Check, Copy, Plus, ShieldCheck, Trash2, UserCog, Users, X } from "lucide-react"
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { functions } from "@/lib/firebase"
 import { useAuth } from "@/lib/auth-context"
+import { smsLink, technicianWelcomeMessage } from "@/lib/invite"
 import { useJobsStore } from "@/lib/jobs-store"
 import type { BusinessRole } from "@/types"
 
@@ -209,8 +210,14 @@ export function TeamPage() {
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              {t("No password needed. Tell them to open Olivio, tap Technician (phone), and enter this number. We'll text them a code to sign in.")}
+              {t("No password needed. Send them the steps below; when they enter their number, Olivio texts them a 6-digit code to sign in.")}
             </p>
+            <a
+              href={smsLink(created.phone, technicianWelcomeMessage(getLang(), created.name))}
+              className="flex h-11 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
+            >
+              {t("Text them the sign-in steps")}
+            </a>
             <CopyableCredential label={t("Phone Number")} value={created.phone} />
             <CopyableCredential label={t("Sign-in page")} value="https://verde-gardener-app.web.app/login" />
           </Card>

@@ -297,6 +297,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Fresh invisible reCAPTCHA each time (Firebase requires it for texts).
       recaptchaRef.current?.clear()
       recaptchaRef.current = new RecaptchaVerifier(auth, "recaptcha-holder", { size: "invisible" })
+      await recaptchaRef.current.render()
       phoneConfirmRef.current = await signInWithPhoneNumber(auth, e164, recaptchaRef.current)
     } catch (err) {
       recaptchaRef.current?.clear()
@@ -307,7 +308,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           ? tr("Too many attempts. Please wait a few minutes and try again.")
           : code === "auth/invalid-phone-number"
             ? tr("That doesn't look like a valid phone number.")
-            : tr("We couldn't send the code. Check the number and try again.")
+            : tr("We couldn't send the code. Check the number and try again.") + (code ? ` (${code})` : "")
+      console.error("sendPhoneCode failed", err)
       setError(msg)
       throw err
     }
