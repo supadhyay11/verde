@@ -213,11 +213,14 @@ export function InvoiceView({ invoice, preview = false }: { invoice: Invoice; pr
 
             {venmoLink && (
               <Surface className="flex flex-col gap-3">
-                <div>
-                  <p className="font-display font-semibold">{t("Pay with Venmo")}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {t("Opens Venmo with the amount and note pre-filled.")}
-                  </p>
+                <div className="flex items-center gap-3">
+                  <img src="/brand/venmo-icon.png" alt="Venmo" width={44} height={44} className="size-11 shrink-0 rounded-xl" />
+                  <div>
+                    <p className="font-display font-semibold">{t("Pay with Venmo")}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("Opens Venmo with the amount and note pre-filled.")}
+                    </p>
+                  </div>
                 </div>
                 <p className="rounded-lg bg-background px-3 py-2.5 text-center font-mono text-sm font-semibold">
                   {invoice.snapVenmoUsername}
@@ -233,11 +236,14 @@ export function InvoiceView({ invoice, preview = false }: { invoice: Invoice; pr
 
             {invoice.snapZelleContact && (
               <Surface className="flex flex-col gap-3">
-                <div>
-                  <p className="font-display font-semibold">{t("Pay with Zelle")}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {t("Send")} {amountStr} {t("via Zelle in your banking app to:")}
-                  </p>
+                <div className="flex items-center gap-3">
+                  <img src="/brand/zelle-icon.png" alt="Zelle" width={44} height={44} className="size-11 shrink-0 rounded-xl" />
+                  <div>
+                    <p className="font-display font-semibold">{t("Pay with Zelle")}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("Send")} {amountStr} {t("via Zelle in your banking app to:")}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
