@@ -1,5 +1,8 @@
 const { onRequest } = require("firebase-functions/v2/https")
 const { getFirestore } = require("firebase-admin/firestore")
+const { defineSecret } = require("firebase-functions/params")
+
+const REVENUECAT_WEBHOOK_AUTH = defineSecret("REVENUECAT_WEBHOOK_AUTH")
 
 /**
  * RevenueCat webhook: turns App Store / Google Play subscription events into
@@ -10,8 +13,8 @@ const { getFirestore } = require("firebase-admin/firestore")
  * the RevenueCat "app user id", so every event carries the business it is for.
  *
  * RevenueCat sends the shared value you set as "Authorization header" in its
- * webhook settings; we compare it to REVENUECAT_WEBHOOK_AUTH. Until that is
- * set the endpoint answers 503 and changes nothing.
+ * webhook settings; we compare it to the REVENUECAT_WEBHOOK_AUTH secret (Secret
+ * Manager, created by the owner; it must exist before this function deploys).
  */
 
 const PRODUCTS = {
@@ -28,8 +31,8 @@ function lookupProduct(productId) {
 
 const STORES = { APP_STORE: "apple", MAC_APP_STORE: "apple", PLAY_STORE: "google" }
 
-exports.revenuecatWebhook = onRequest(async (req, res) => {
-  const expected = (process.env.REVENUECAT_WEBHOOK_AUTH || "").trim()
+exports.revenuecatWebhook = onRequest({ secrets: [REVENUECAT_WEBHOOK_AUTH] }, async (req, res) => {
+  const expected = (REVENUECAT_WEBHOOK_AUTH.value() || "").trim()
   if (!expected) {
     res.status(503).send("Not set up")
     return
