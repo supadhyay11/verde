@@ -73,7 +73,7 @@ export function SupportPage() {
           )}
           {status === "error" && (
             <p className="text-sm text-destructive">
-              {t("Couldn't send that. Try again in a moment, or email us directly at support@verde-gardener-app.web.app.")}
+              {t("Couldn't send that. Try again in a moment, or email us directly at support@dayolabs.com.")}
             </p>
           )}
         </Card>

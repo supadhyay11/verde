@@ -16,7 +16,7 @@ const RESEND_SUPPORT_FROM_EMAIL = defineSecret("RESEND_SUPPORT_FROM_EMAIL")
 // not sensitive - just the inboxes that read these. Resend accepts
 // multiple "to" addresses in one send, so both get every message rather
 // than picking one.
-const SUPPORT_INBOXES = ["support@verde-gardener-app.web.app"]
+const SUPPORT_INBOXES = ["support@dayolabs.com"]
 
 async function sendViaResend({ apiKey, from, to, subject, text, replyTo }) {
   const res = await fetch("https://api.resend.com/emails", {
@@ -41,7 +41,7 @@ async function sendViaResend({ apiKey, from, to, subject, text, replyTo }) {
 
 /**
  * Sends a "Contact Us" message from a signed-in user (provider or owner)
- * straight to support@verde-gardener-app.web.app, with the sender's name/email/role
+ * straight to support@dayolabs.com, with the sender's name/email/role
  * attached and reply-to set to their own email so replying just works
  * normally in any mail client.
  *

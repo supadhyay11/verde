@@ -99,7 +99,7 @@ async function assertRoomForTechnician(db, businessId) {
       "failed-precondition",
       info.plan === "pro"
         ? `Your Pro plan includes up to ${info.maxTechnicians} technicians. Upgrade to Premium (up to ${PLANS.premium.maxTechnicians}) to add more.`
-        : `Your Premium plan includes up to ${info.maxTechnicians} technicians. Contact support@verde-gardener-app.web.app if you need a larger team.`
+        : `Your Premium plan includes up to ${info.maxTechnicians} technicians. Contact support@dayolabs.com if you need a larger team.`
     )
   }
 }

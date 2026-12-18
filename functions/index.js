@@ -58,7 +58,7 @@ const { markReportViewed } = require("./report-view")
 exports.markReportViewed = markReportViewed
 
 // In-app "Contact Us" - sends a signed-in user's support message
-// straight to support@verde-gardener-app.web.app. See functions/support.js.
+// straight to support@dayolabs.com. See functions/support.js.
 const { sendSupportMessage } = require("./support")
 exports.sendSupportMessage = sendSupportMessage
 
@@ -67,7 +67,7 @@ exports.sendSupportMessage = sendSupportMessage
 // functions/book-demo.js.
 
 // Homepage "Email us" form in the chat button - public, emails
-// support@verde-gardener-app.web.app only. See functions/contact-email.js.
+// support@dayolabs.com only. See functions/contact-email.js.
 
 // Referral program - a business shares its link, and when another pool pro
 // signs up with it both earn free months. Server-only collections, no

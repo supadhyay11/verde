@@ -119,7 +119,7 @@ export const ES: Record<string, string> = {
   "Couldn't save the new order. Please try again.": "No se pudo guardar el nuevo orden. Inténtelo de nuevo.",
   "Couldn't save those changes.": "No se pudieron guardar esos cambios.",
   "Couldn't send that photo.": "No se pudo enviar esa foto.",
-  "Couldn't send that. Try again in a moment, or email us directly at support@verde-gardener-app.web.app.": "No se pudo enviar. Inténtelo de nuevo en un momento o escríbanos a support@verde-gardener-app.web.app.",
+  "Couldn't send that. Try again in a moment, or email us directly at support@dayolabs.com.": "No se pudo enviar. Inténtelo de nuevo en un momento o escríbanos a support@dayolabs.com.",
   "Couldn't send the code. Please try again.": "No se pudo enviar el código. Inténtelo de nuevo.",
   "Couldn't send the reset email. Try again in a moment.": "No se pudo enviar el correo de restablecimiento. Inténtelo de nuevo en un momento.",
   "Couldn't update that role.": "No se pudo actualizar ese rol.",
