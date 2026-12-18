@@ -71,29 +71,38 @@ exports.sendEmailCode = onCall(
 
     const db = getFirestore()
     const ref = db.collection("emailCodes").doc(uid)
-    const snap = await ref.get()
-    const prev = snap.exists ? snap.data() : null
     const now = Date.now()
     const force = request.data?.force === true
 
-    // Already has a live code and nobody asked for a new one (e.g. the
-    // verify screen opening right after sign-up): don't send a duplicate.
-    if (prev && !force && prev.expiresAt > now) {
-      return { ok: true, sent: false, expiresAt: prev.expiresAt, resendAfter: prev.lastSentAt + RESEND_COOLDOWN_MS }
-    }
-    if (prev && now - prev.lastSentAt < RESEND_COOLDOWN_MS) {
-      return { ok: true, sent: false, expiresAt: prev.expiresAt, resendAfter: prev.lastSentAt + RESEND_COOLDOWN_MS }
-    }
-
-    let windowStart = prev?.windowStart ?? now
-    let sendCount = prev?.sendCount ?? 0
-    if (now - windowStart > HOUR_MS) {
-      windowStart = now
-      sendCount = 0
-    }
-    if (sendCount >= MAX_SENDS_PER_HOUR) {
+    // Reserve the send slot inside a transaction. Sign-up and the verify
+    // screen can ask for a code at the same moment; without this both saw "no
+    // code yet" and each emailed one (two different codes). Now the first
+    // request claims the slot and the second one is told a code is on its way.
+    const claim = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref)
+      const prev = snap.exists ? snap.data() : null
+      // A live code exists and nobody asked for a new one, or one was sent
+      // (or is being sent) within the cooldown: don't send another.
+      if (prev && ((!force && prev.expiresAt > now) || now - prev.lastSentAt < RESEND_COOLDOWN_MS)) {
+        return { skip: { ok: true, sent: false, expiresAt: prev.expiresAt, resendAfter: prev.lastSentAt + RESEND_COOLDOWN_MS } }
+      }
+      let windowStart = prev?.windowStart ?? now
+      let sendCount = prev?.sendCount ?? 0
+      if (now - windowStart > HOUR_MS) {
+        windowStart = now
+        sendCount = 0
+      }
+      if (sendCount >= MAX_SENDS_PER_HOUR) return { tooMany: true }
+      // Only the timing fields change here; the old code (if any) stays valid
+      // until the new email has actually gone out.
+      tx.set(ref, { ...(prev ?? { hash: "", salt: "", expiresAt: 0, attempts: 0 }), lastSentAt: now, windowStart, sendCount }, { merge: true })
+      return { prev, windowStart, sendCount }
+    })
+    if (claim.skip) return claim.skip
+    if (claim.tooMany) {
       throw new HttpsError("resource-exhausted", "Too many codes requested. Please try again in a little while.")
     }
+    const { prev, windowStart, sendCount } = claim
 
     const apiKey = (RESEND_API_KEY.value() || "").trim()
     const rawFrom = (RESEND_FROM_EMAIL.value() || "").trim()
@@ -124,6 +133,8 @@ exports.sendEmailCode = onCall(
       })
     } catch (err) {
       console.error("sendEmailCode: resend failed", err)
+      // Give the slot back so the next attempt isn't blocked by the cooldown.
+      await ref.set({ lastSentAt: prev?.lastSentAt ?? 0, windowStart: prev?.windowStart ?? windowStart, sendCount: prev?.sendCount ?? 0 }, { merge: true }).catch(() => {})
       throw new HttpsError("internal", `Couldn't send the code: ${String(err.message || err).slice(0, 200)}`)
     }
 
