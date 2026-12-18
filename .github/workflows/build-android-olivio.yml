@@ -1,0 +1,89 @@
+name: Build Android app (Olivio)
+
+# The Android app is a native Capacitor shell that loads the live Olivio web
+# app, so website changes reach it automatically. This only needs to run when
+# the shell itself changes. Without a signing key it builds an unsigned APK
+# (to prove the build works); with the three OLIVIO_ANDROID_* secrets it also
+# builds the signed bundle (.aab) that Google Play accepts.
+on:
+  push:
+    branches: [main, olivio-look]
+    paths: ["native-shell/**", ".github/workflows/build-android-olivio.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: android-build-olivio
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native-shell
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: native-shell/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sync plugins into the Android project
+        run: npx cap sync android
+
+      - name: Set version and release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.OLIVIO_ANDROID_KEYSTORE_BASE64 }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+            echo "OLIVIO_KEYSTORE_PATH=$RUNNER_TEMP/upload.keystore" >> "$GITHUB_ENV"
+            echo "SIGNED=true" >> "$GITHUB_ENV"
+            export OLIVIO_KEYSTORE_PATH="$RUNNER_TEMP/upload.keystore"
+          else
+            echo "No signing key configured: building unsigned"
+          fi
+          python3 scripts/sign-android.py
+
+      - name: Build APK
+        working-directory: native-shell/android
+        env:
+          OLIVIO_KEYSTORE_PASSWORD: ${{ secrets.OLIVIO_ANDROID_KEYSTORE_PASSWORD }}
+          OLIVIO_KEY_ALIAS: ${{ secrets.OLIVIO_ANDROID_KEY_ALIAS }}
+        run: ./gradlew assembleRelease
+
+      - name: Build Play Store bundle (AAB)
+        if: env.SIGNED == 'true'
+        working-directory: native-shell/android
+        env:
+          OLIVIO_KEYSTORE_PASSWORD: ${{ secrets.OLIVIO_ANDROID_KEYSTORE_PASSWORD }}
+          OLIVIO_KEY_ALIAS: ${{ secrets.OLIVIO_ANDROID_KEY_ALIAS }}
+        run: ./gradlew bundleRelease
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: olivio-android-apk
+          path: native-shell/android/app/build/outputs/apk/release/*.apk
+          retention-days: 30
+
+      - name: Upload Play Store bundle
+        if: env.SIGNED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: olivio-android-aab
+          path: native-shell/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30
