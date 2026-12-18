@@ -854,4 +854,8 @@ export const ES: Record<string, string> = {
   "For growing landscaping businesses": "Para negocios de jardinería en crecimiento",
   "{price} billed annually": "{price} facturado anualmente",
   "Subscribe to {plan}": "Suscribirse a {plan}",
+  "Missed job": "Trabajo perdido",
+  "New message": "Mensaje nuevo",
+  "1 unread message": "1 mensaje sin leer",
+  "{n} unread messages": "{n} mensajes sin leer",
 }

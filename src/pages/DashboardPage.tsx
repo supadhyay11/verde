@@ -22,6 +22,22 @@ function money(n: number) {
   })
 }
 
+function toMillis(value: unknown): number {
+  if (!value) return 0
+  if (typeof value === "string") {
+    const n = new Date(value).getTime()
+    return Number.isNaN(n) ? 0 : n
+  }
+  if (typeof value === "object" && value !== null && "toMillis" in value) {
+    try {
+      return (value as { toMillis: () => number }).toMillis()
+    } catch {
+      return 0
+    }
+  }
+  return 0
+}
+
 function daysSince(iso: string) {
   return Math.floor((Date.now() - new Date(iso).getTime()) / MS_PER_DAY)
 }
@@ -37,7 +53,7 @@ function timeMinutes(t: string) {
 export function DashboardPage() {
   const t = useT()
   const { user } = useAuth()
-  const { jobs, properties, invoices, getProperty, getUser } = useJobsStore()
+  const { jobs, properties, invoices, messages, getProperty, getUser } = useJobsStore()
 
   const isProvider = user?.role === "provider"
   const firstName = user?.name.split(" ")[0]
@@ -132,10 +148,54 @@ export function DashboardPage() {
     .reduce((sum, i) => sum + i.amount, 0)
   const unpaid = invoices.filter((i) => i.status === "unpaid" && !(i.scheduledSendAt && !i.sentAt))
   const outstanding = unpaid.reduce((sum, i) => sum + i.amount, 0)
-  const attention = unpaid
-    .slice()
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-    .slice(0, 5)
+  // Needs attention: invoices unpaid past the due window, jobs whose day passed
+  // without being completed, and customer messages not yet read.
+  type AttentionItem = { key: string; to: string; title: string; detail: string; badge: string; tone: "error" | "warning" | "info" }
+  const attention: AttentionItem[] = []
+  for (const inv of unpaid
+    .filter((i) => daysSince(i.createdAt) > OVERDUE_INVOICE_AFTER_DAYS)
+    .sort((x, y) => x.createdAt.localeCompare(y.createdAt))) {
+    attention.push({
+      key: `inv-${inv.id}`,
+      to: `/billing/invoices/${inv.id}`,
+      title: inv.snapCustomerName || t("Customer"),
+      detail: fullMoney(inv.amount),
+      badge: t("{n}d unpaid", { n: daysSince(inv.createdAt) }),
+      tone: "error",
+    })
+  }
+  if (isBizAdmin(user)) {
+    for (const j of jobs
+      .filter((j) => j.status !== "completed" && j.scheduledDate < todayIso)
+      .sort((x, y) => x.scheduledDate.localeCompare(y.scheduledDate))) {
+      attention.push({
+        key: `job-${j.id}`,
+        to: `/jobs/${j.id}`,
+        title: getProperty(j.propertyId)?.customerName ?? t("Customer"),
+        detail: `${tr(j.serviceType)} \u00b7 ${new Date(`${j.scheduledDate}T00:00:00`).toLocaleDateString(locale(), { month: "short", day: "numeric" })}`,
+        badge: t("Missed job"),
+        tone: "warning",
+      })
+    }
+  }
+  const lastReadAt = user?.lastReadAt ?? {}
+  for (const prop of properties) {
+    const readMillis = lastReadAt[prop.id] ? toMillis(lastReadAt[prop.id]) : 0
+    const unread = messages.filter(
+      (m) => m.propertyId === prop.id && m.senderId !== user?.id && toMillis(m.createdAt) > readMillis
+    )
+    if (unread.length === 0) continue
+    attention.push({
+      key: `msg-${prop.id}`,
+      to: `/chat/${prop.id}`,
+      title: prop.customerName,
+      detail: unread.length === 1 ? t("1 unread message") : t("{n} unread messages", { n: unread.length }),
+      badge: t("New message"),
+      tone: "info",
+    })
+  }
+  const attentionTotal = attention.length
+  attention.splice(6)
 
   return (
     <div className="flex min-h-full flex-col bg-background">
@@ -260,30 +320,22 @@ export function DashboardPage() {
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-xl font-semibold">{t("Needs attention")}</h2>
-              <Pill tone="warning">{t("{n} items", { n: attention.length })}</Pill>
+              <Pill tone="warning">{t("{n} items", { n: attentionTotal })}</Pill>
             </div>
             <div className="flex flex-col gap-2">
-              {attention.map((inv) => {
-                const age = daysSince(inv.createdAt)
-                const overdue = age > OVERDUE_INVOICE_AFTER_DAYS
-                return (
-                  <Link
-                    key={inv.id}
-                    to={`/billing/invoices/${inv.id}`}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-display truncate text-[15px] font-semibold">
-                        {inv.snapCustomerName || t("Customer")}
-                      </p>
-                      <p className="text-sm text-muted-foreground">{fullMoney(inv.amount)}</p>
-                    </div>
-                    <Pill tone={overdue ? "error" : "warning"}>
-                      {age <= 0 ? t("Sent today") : t("{n}d unpaid", { n: age })}
-                    </Pill>
-                  </Link>
-                )
-              })}
+              {attention.map((item) => (
+                <Link
+                  key={item.key}
+                  to={item.to}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
+                >
+                  <div className="min-w-0">
+                    <p className="font-display truncate text-[15px] font-semibold">{item.title}</p>
+                    <p className="text-sm text-muted-foreground">{item.detail}</p>
+                  </div>
+                  <Pill tone={item.tone}>{item.badge}</Pill>
+                </Link>
+              ))}
             </div>
           </section>
         )}
