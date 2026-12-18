@@ -848,4 +848,10 @@ export const ES: Record<string, string> = {
   "Payments": "Pagos",
   "Get alerts for new messages, jobs and more": "Recibe avisos de mensajes nuevos, trabajos y más",
   "Shown on invoices you send, so customers can pay you directly. Customers pay manually — mark invoices as paid once received.": "Se muestra en las facturas que envías para que tus clientes te paguen directamente. Los clientes pagan manualmente: marca las facturas como pagadas cuando las recibas.",
+  "A plan for every crew.": "Un plan para cada equipo.",
+  "Same powerful features. Choose the right team size.": "Las mismas funciones potentes. Elige el tamaño de equipo.",
+  "For independent pros & small crews": "Para profesionales independientes y equipos pequeños",
+  "For growing landscaping businesses": "Para negocios de jardinería en crecimiento",
+  "{price} billed annually": "{price} facturado anualmente",
+  "Subscribe to {plan}": "Suscribirse a {plan}",
 }
