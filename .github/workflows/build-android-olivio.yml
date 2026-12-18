@@ -48,6 +48,10 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.OLIVIO_ANDROID_KEYSTORE_BASE64 }}
           RUN_NUMBER: ${{ github.run_number }}
         run: |
+          clean=$(printf "%s" "$KEYSTORE_BASE64" | tr -d "[:space:]")
+          echo "keystore secret: ${#clean} characters (after removing whitespace)"
+          if printf "%s" "$clean" | grep -Eq '^[A-Za-z0-9+/]+=*$'; then echo "characters: valid base64 alphabet"; else echo "characters: NOT valid base64 (contains other symbols)"; fi
+          echo "length mod 4: $(( ${#clean} % 4 ))"
           if [ -n "$KEYSTORE_BASE64" ]; then
             printf "%s" "$KEYSTORE_BASE64" | tr -d "[:space:]" | base64 -d > "$RUNNER_TEMP/upload.keystore"
             echo "OLIVIO_KEYSTORE_PATH=$RUNNER_TEMP/upload.keystore" >> "$GITHUB_ENV"
