@@ -5,6 +5,7 @@ import { BackButton } from "@/components/BackButton"
 import { Icon } from "@/components/olivio/Icon"
 import { Pill, Segmented } from "@/components/olivio/ui"
 import { functions } from "@/lib/firebase"
+import { useAuth } from "@/lib/auth-context"
 import { buyPlan, isNativeStoreApp, restorePurchases, storeName, type BillingInterval, type PlanKey } from "@/lib/store-purchases"
 
 interface TeamPlan {
@@ -49,6 +50,8 @@ function daysLeft(iso: string | null): number | null {
 
 export function PlanPage() {
   const t = useT()
+  const { user } = useAuth()
+  const businessId = user?.businessId
   const [info, setInfo] = React.useState<TeamPlan | null>(null)
   const [busy, setBusy] = React.useState<string | null>(null)
   const [interval, setInterval] = React.useState<BillingInterval>("yearly")
@@ -89,7 +92,7 @@ export function PlanPage() {
     if (!native) return openLink("createSubscriptionCheckout", { plan, interval }, plan)
     setBusy(plan)
     setMessage(null)
-    const res = await buyPlan(plan, interval)
+    const res = await buyPlan(plan, interval, businessId)
     setBusy(null)
     if (res.ok) {
       setMessage(t("Thanks! Your plan will update in a moment."))
@@ -104,7 +107,7 @@ export function PlanPage() {
   async function handleRestore() {
     setBusy("restore")
     setMessage(null)
-    const res = await restorePurchases()
+    const res = await restorePurchases(businessId)
     setBusy(null)
     if (res.ok) {
       setMessage(t("Checked your purchases."))

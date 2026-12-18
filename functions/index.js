@@ -92,6 +92,9 @@ exports.createSubscriptionCheckout = createSubscriptionCheckout
 exports.createBillingPortalLink = createBillingPortalLink
 exports.stripeBillingWebhook = stripeBillingWebhook
 
+// Store subscriptions (App Store / Google Play) via RevenueCat. See revenuecat.js.
+exports.revenuecatWebhook = require("./revenuecat").revenuecatWebhook
+
 // One-time "Connect to QuickBooks" customer import - a business admin
 // connects once, Olivio pulls in their existing QuickBooks Online
 // customers, no ongoing sync in either direction. See

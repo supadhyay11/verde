@@ -3,8 +3,10 @@
 // The Olivio iPhone/Android app is a native shell around this web app. When
 // the shell is present it exposes a purchases bridge (RevenueCat); in a
 // plain browser there is no store, so people can see their plan but not buy.
-// Until the store plans exist in App Store Connect / Play Console, the
-// native calls below report "not connected" instead of charging anything.
+// Buying goes through RevenueCat; our server (functions/revenuecat.js) hears
+// about the purchase from RevenueCat and updates the business's plan. The
+// business id is the RevenueCat user id, so a purchase always lands on the
+// right business.
 
 export type PlanKey = "pro" | "premium"
 export type BillingInterval = "monthly" | "yearly"
@@ -31,8 +33,27 @@ export function storeName(): "apple" | "google" | null {
   return p === "ios" ? "apple" : p === "android" ? "google" : null
 }
 
+// RevenueCat public SDK keys. These are meant to ship inside the app (they
+// can only start purchases, not read or change anything).
+const REVENUECAT_KEYS = {
+  apple: "appl_wmGzdABHtZYjBgQoducXyHpfbeg",
+  google: "goog_CJblhzUrVBxpVnffDJSRIfeFDTm",
+}
+
+// Store product ids, created in App Store Connect / Google Play.
+function productId(plan: PlanKey, interval: BillingInterval): string {
+  return `olivio_${plan}_${interval === "yearly" ? "yearly" : "monthly"}`
+}
+
+interface StoreProduct {
+  identifier: string
+}
+
 interface PurchasesPlugin {
-  purchasePackage?: (opts: { plan: PlanKey; interval: BillingInterval }) => Promise<unknown>
+  configure?: (opts: { apiKey: string; appUserID?: string | null }) => Promise<unknown>
+  logIn?: (opts: { appUserID: string }) => Promise<unknown>
+  getProducts?: (opts: { productIdentifiers: string[]; type?: string }) => Promise<{ products: StoreProduct[] }>
+  purchaseStoreProduct?: (opts: { product: StoreProduct }) => Promise<unknown>
   restorePurchases?: () => Promise<unknown>
 }
 
@@ -40,25 +61,56 @@ function plugin(): PurchasesPlugin | undefined {
   return (window as unknown as { Capacitor?: { Plugins?: { Purchases?: PurchasesPlugin } } }).Capacitor?.Plugins?.Purchases
 }
 
-export async function buyPlan(plan: PlanKey, interval: BillingInterval = "monthly"): Promise<PurchaseResult> {
+let configuredFor: string | null = null
+
+/** Starts RevenueCat for this business (once). Returns false outside the store apps. */
+async function ready(businessId: string): Promise<PurchasesPlugin | null> {
   const p = plugin()
-  if (!p?.purchasePackage) return { ok: false, reason: "unavailable" }
+  const store = storeName()
+  if (!p?.configure || !store) return null
+  if (configuredFor !== businessId) {
+    if (configuredFor === null) await p.configure({ apiKey: REVENUECAT_KEYS[store], appUserID: businessId })
+    else await p.logIn?.({ appUserID: businessId })
+    configuredFor = businessId
+  }
+  return p
+}
+
+function failure(err: unknown): PurchaseResult {
+  const e = err as { message?: string; userCancelled?: boolean } | undefined
+  const message = e?.message
+  if (e?.userCancelled || /cancel/i.test(message ?? "")) return { ok: false, reason: "cancelled", message }
+  return { ok: false, reason: "error", message }
+}
+
+export async function buyPlan(
+  plan: PlanKey,
+  interval: BillingInterval = "monthly",
+  businessId?: string
+): Promise<PurchaseResult> {
+  if (!businessId) return { ok: false, reason: "unavailable" }
   try {
-    await p.purchasePackage({ plan, interval })
+    const p = await ready(businessId)
+    if (!p?.getProducts || !p.purchaseStoreProduct) return { ok: false, reason: "unavailable" }
+    const id = productId(plan, interval)
+    const { products } = await p.getProducts({ productIdentifiers: [id], type: "SUBSCRIPTION" })
+    const product = products.find((x) => x.identifier.split(":")[0] === id) ?? products[0]
+    if (!product) return { ok: false, reason: "unavailable" }
+    await p.purchaseStoreProduct({ product })
     return { ok: true }
   } catch (err) {
-    const message = err instanceof Error ? err.message : undefined
-    return { ok: false, reason: /cancel/i.test(message ?? "") ? "cancelled" : "error", message }
+    return failure(err)
   }
 }
 
-export async function restorePurchases(): Promise<PurchaseResult> {
-  const p = plugin()
-  if (!p?.restorePurchases) return { ok: false, reason: "unavailable" }
+export async function restorePurchases(businessId?: string): Promise<PurchaseResult> {
+  if (!businessId) return { ok: false, reason: "unavailable" }
   try {
+    const p = await ready(businessId)
+    if (!p?.restorePurchases) return { ok: false, reason: "unavailable" }
     await p.restorePurchases()
     return { ok: true }
   } catch (err) {
-    return { ok: false, reason: "error", message: err instanceof Error ? err.message : undefined }
+    return failure(err)
   }
 }
