@@ -858,4 +858,6 @@ export const ES: Record<string, string> = {
   "New message": "Mensaje nuevo",
   "1 unread message": "1 mensaje sin leer",
   "{n} unread messages": "{n} mensajes sin leer",
+  "Your free trial has ended. You can view everything, but changes are paused.": "Tu prueba gratuita terminó. Puedes ver todo, pero los cambios están en pausa.",
+  "Ask your admin to choose a plan.": "Pide a tu administrador que elija un plan.",
 }

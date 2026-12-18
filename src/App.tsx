@@ -1,3 +1,4 @@
+import { LegalPage } from "@/pages/LegalPage"
 import { VerdeMark } from "@/components/VerdeMark"
 import type { ReactNode } from "react"
 import { Navigate, Route, Routes, useLocation } from "react-router-dom"
@@ -70,6 +71,9 @@ function RequireBizAdmin({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <Routes>
+      <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+      <Route path="/terms" element={<LegalPage kind="terms" />} />
+      <Route path="/support-info" element={<LegalPage kind="support" />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignUpPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />

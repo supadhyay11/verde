@@ -38,6 +38,17 @@ service cloud.firestore {
       return isSignedIn() && myRole() == 'provider' && myBusinessRole() == 'admin';
     }
 
+    // Read-only mode: once a business's free trial is over and nothing is
+    // paid, the plan doc is flagged `locked` (hourly job in functions/plans.js)
+    // and creating/editing customers, jobs, invoices and messages stops.
+    // Businesses with no plan doc yet, or an active subscription, are open.
+    function bizWritable() {
+      let planPath = /databases/$(database)/documents/businessPlans/$(myBusinessId());
+      return !exists(planPath) ||
+        get(planPath).data.get('subscriptionActive', false) == true ||
+        get(planPath).data.get('locked', false) == false;
+    }
+
     function sameBusiness(resourceData) {
       return isSignedIn() && resourceData.businessId == myBusinessId();
     }
@@ -165,7 +176,7 @@ service cloud.firestore {
          isAdmin());
       allow create: if isSignedIn() &&
         request.resource.data.businessId == myBusinessId() &&
-        isBizAdmin() &&
+        isBizAdmin() && bizWritable() &&
         request.resource.data.ownerId == null;
       // Owners no longer claim their property via a direct client write -
       // that now happens inside the claimInvite Cloud Function (Admin SDK,
@@ -178,7 +189,7 @@ service cloud.firestore {
       // fixed by the claimInvite function / creation (platform admin exempt).
       allow update: if isSignedIn() &&
         (isAdmin() ||
-         (resource.data.businessId == myBusinessId() && isBizAdmin() &&
+         (resource.data.businessId == myBusinessId() && isBizAdmin() && bizWritable() &&
           request.resource.data.businessId == resource.data.businessId &&
           request.resource.data.get('ownerId', null) == resource.data.get('ownerId', null)));
       allow delete: if isSignedIn() &&
@@ -236,14 +247,14 @@ service cloud.firestore {
       // firebase-jobs-store.tsx), and that has to keep working no matter
       // who - admin or technician - is the one marking the job done.
       allow create: if isSignedIn() &&
-        request.resource.data.businessId == myBusinessId() && myRole() == 'provider';
+        request.resource.data.businessId == myBusinessId() && myRole() == 'provider' && bizWritable();
       // Both an admin and a technician can edit a job (fill in the
       // report, mark it complete) - admin still can't rewrite service
       // history, per docs/admin-access.md. Admin CAN delete a job, needed
       // only to clean up jobs when removing a business entirely.
       // businessId can't be changed (otherwise a job could be pushed into
       // another business's customer feed).
-      allow update: if sameBusiness(resource.data) && myRole() == 'provider' &&
+      allow update: if sameBusiness(resource.data) && myRole() == 'provider' && bizWritable() &&
         request.resource.data.businessId == resource.data.businessId;
       allow delete: if isAdmin() || (sameBusiness(resource.data) && isBizAdmin());
     }
@@ -269,8 +280,8 @@ service cloud.firestore {
          (myRole() == 'owner' && resource.data.propertyId == myPropertyId()) ||
          isAdmin());
       allow create: if isSignedIn() &&
-        request.resource.data.businessId == myBusinessId() && isBizAdmin();
-      allow update: if sameBusiness(resource.data) && isBizAdmin();
+        request.resource.data.businessId == myBusinessId() && isBizAdmin() && bizWritable();
+      allow update: if sameBusiness(resource.data) && isBizAdmin() && bizWritable();
       allow delete: if isAdmin() || (sameBusiness(resource.data) && isBizAdmin());
     }
 
@@ -283,7 +294,7 @@ service cloud.firestore {
          isAdmin());
       allow create: if isSignedIn() &&
         request.resource.data.businessId == myBusinessId() &&
-        request.resource.data.senderId == request.auth.uid &&
+        request.resource.data.senderId == request.auth.uid && bizWritable() &&
         (myRole() == 'provider' || request.resource.data.propertyId == myPropertyId());
       allow update: if false;
       // Admin-only, and only to clean up messages when removing a business.

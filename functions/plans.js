@@ -1,5 +1,6 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https")
 const { onDocumentCreated } = require("firebase-functions/v2/firestore")
+const { onSchedule } = require("firebase-functions/v2/scheduler")
 const { getFirestore, FieldValue } = require("firebase-admin/firestore")
 
 /**
@@ -31,11 +32,10 @@ const PLANS = {
   premium: { name: "Premium", maxTechnicians: 10 },
 }
 
-// New businesses that sign up on or before this moment get 3 months free;
-// later signups get the shorter trial below. One place to change the date.
-const PROMO_ENDS_AT = new Date("2027-01-01T08:00:00Z") // end of Dec 31, 2026, Pacific
-const PROMO_TRIAL_DAYS = 90
-const STANDARD_TRIAL_DAYS = 14
+// Every new business gets the same free trial. After it ends (and nothing is
+// paid) the account becomes read-only: see lockExpiredTrials below and the
+// bizWritable() rule in firestore.rules. One place to change the length.
+const TRIAL_DAYS = 30
 
 function planKey(data) {
   return data && PLANS[data.plan] ? data.plan : "pro"
@@ -91,8 +91,20 @@ async function getPlanInfo(db, businessId) {
   }
 }
 
+/** Throws if the business's trial has ended and nothing is paid (read-only). */
+async function assertWritable(db, businessId) {
+  const info = await getPlanInfo(db, businessId)
+  if (info.status === "expired") {
+    throw new HttpsError(
+      "failed-precondition",
+      "Your free trial has ended, so your account is read-only. Choose a plan to keep making changes."
+    )
+  }
+}
+
 /** Throws if adding one more technician would go over the business's plan. */
 async function assertRoomForTechnician(db, businessId) {
+  await assertWritable(db, businessId)
   const info = await getPlanInfo(db, businessId)
   if (info.used >= info.maxTechnicians) {
     throw new HttpsError(
@@ -108,8 +120,7 @@ async function assertRoomForTechnician(db, businessId) {
 // side) so it can't be edited from the app.
 exports.onBusinessCreatedSetPlan = onDocumentCreated("businesses/{businessId}", async (event) => {
   const now = new Date()
-  const days = now <= PROMO_ENDS_AT ? PROMO_TRIAL_DAYS : STANDARD_TRIAL_DAYS
-  const trialEndsAt = new Date(now.getTime() + days * 86400000).toISOString()
+  const trialEndsAt = new Date(now.getTime() + TRIAL_DAYS * 86400000).toISOString()
   await getFirestore()
     .collection("businessPlans")
     .doc(event.params.businessId)
@@ -161,3 +172,30 @@ exports.adminSetBusinessPlan = onCall(async (request) => {
 })
 
 exports.assertRoomForTechnician = assertRoomForTechnician
+exports.assertWritable = assertWritable
+
+// Firestore rules can't parse the ISO trial date, so this keeps a simple
+// `locked` flag on each plan doc (true = trial over and nothing paid) that
+// the rules read. Runs hourly, so a trial ending or a purchase lands within
+// the hour; a purchase also clears it immediately wherever the plan is
+// activated (subscriptionActive wins in the rules).
+exports.lockExpiredTrials = onSchedule("every 60 minutes", async () => {
+  const db = getFirestore()
+  const snap = await db.collection("businessPlans").get()
+  const now = Date.now()
+  let batch = db.batch()
+  let n = 0
+  for (const doc of snap.docs) {
+    const d = doc.data()
+    const locked =
+      d.subscriptionActive !== true && !!d.trialEndsAt && new Date(d.trialEndsAt).getTime() <= now
+    if ((d.locked === true) !== locked) {
+      batch.update(doc.ref, { locked })
+      if (++n % 400 === 0) {
+        await batch.commit()
+        batch = db.batch()
+      }
+    }
+  }
+  await batch.commit()
+})

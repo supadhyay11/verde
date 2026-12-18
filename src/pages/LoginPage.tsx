@@ -292,6 +292,11 @@ export function LoginPage() {
               {t("Create an account")}
             </Link>
           </p>
+          <p className="flex justify-center gap-4 text-[13px] text-[#64736B]">
+            <Link to="/privacy" className="hover:underline">{t("Privacy")}</Link>
+            <Link to="/terms" className="hover:underline">{t("Terms")}</Link>
+            <Link to="/support-info" className="hover:underline">{t("Support")}</Link>
+          </p>
         </div>
       </div>
     </div>

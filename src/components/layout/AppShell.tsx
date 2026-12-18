@@ -2,6 +2,8 @@ import { useT, tr } from "@/lib/i18n"
 import { VerdeMark } from "@/components/VerdeMark"
 import * as React from "react"
 import { NavLink, Outlet } from "react-router-dom"
+import { httpsCallable } from "firebase/functions"
+import { functions } from "@/lib/firebase"
 import { Mail, ShieldAlert } from "lucide-react"
 import { Icon } from "@/components/olivio/Icon"
 import { AddToHomeScreenBanner } from "@/components/AddToHomeScreenBanner"
@@ -86,6 +88,34 @@ function VerifyEmailBanner() {
       <NavLink to="/verify-email" className="underline underline-offset-2">
         {t("Enter code")}
       </NavLink>
+    </div>
+  )
+}
+
+// Shown when the free trial is over and nothing is paid: the account is
+// read-only (enforced in firestore.rules). Only providers have a plan.
+function TrialEndedBanner() {
+  const t = useT()
+  const { user } = useAuth()
+  const [expired, setExpired] = React.useState(false)
+  const isProvider = user?.role === "provider"
+  React.useEffect(() => {
+    if (!isProvider || isImpersonatingSession()) return
+    httpsCallable<unknown, { status?: string }>(functions, "getTeamPlan")({})
+      .then((r) => setExpired(r.data.status === "expired"))
+      .catch(() => {})
+  }, [isProvider])
+  if (!expired) return null
+  return (
+    <div className="flex shrink-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 bg-warning px-3 py-1.5 text-center text-xs font-semibold text-warning-foreground">
+      <span>{t("Your free trial has ended. You can view everything, but changes are paused.")}</span>
+      {isBizAdmin(user) ? (
+        <NavLink to="/plan" className="underline underline-offset-2">
+          {t("Choose a plan")}
+        </NavLink>
+      ) : (
+        <span>{t("Ask your admin to choose a plan.")}</span>
+      )}
     </div>
   )
 }
@@ -184,6 +214,7 @@ export function AppShell() {
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           {impersonationBanner}
           <VerifyEmailBanner />
+          <TrialEndedBanner />
           <main className="flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-6xl px-10 py-10">
               <Outlet />
@@ -198,6 +229,7 @@ export function AppShell() {
     <div className="mx-auto flex h-dvh w-full max-w-md flex-col bg-background sm:my-4 sm:h-[850px] sm:rounded-[2.5rem] sm:border-8 sm:border-neutral-900 sm:shadow-[0_30px_80px_-20px_rgba(15,23,42,0.35)] overflow-hidden">
       {impersonationBanner}
       <VerifyEmailBanner />
+      <TrialEndedBanner />
       <AddToHomeScreenBanner />
       <main className="flex-1 overflow-y-auto overscroll-contain">
         <Outlet />
