@@ -49,7 +49,7 @@ jobs:
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+            printf "%s" "$KEYSTORE_BASE64" | tr -d "[:space:]" | base64 -d > "$RUNNER_TEMP/upload.keystore"
             echo "OLIVIO_KEYSTORE_PATH=$RUNNER_TEMP/upload.keystore" >> "$GITHUB_ENV"
             echo "SIGNED=true" >> "$GITHUB_ENV"
             export OLIVIO_KEYSTORE_PATH="$RUNNER_TEMP/upload.keystore"
