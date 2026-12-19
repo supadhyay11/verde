@@ -63,7 +63,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
   // Business admins must confirm their email with the 6-digit code before
   // using the app. Technicians (and anyone invited) can go on and just see
   // the banner. Platform-admin preview ("view as") is never blocked.
-  if (isBizAdmin(user) && emailVerified === false) {
+  if (isBizAdmin(user) && !!user.email && emailVerified === false) {
     return <VerifyEmailScreen required />
   }
   return <JobsStoreProvider>{children}</JobsStoreProvider>
