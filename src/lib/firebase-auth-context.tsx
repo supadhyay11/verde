@@ -15,6 +15,7 @@ import {
   signOut,
   updateProfile,
   type User as FirebaseUser,
+  revokeAccessToken,
 } from "firebase/auth"
 import {
   doc,
@@ -67,7 +68,7 @@ interface NativeAuthPlugin {
   signInWithApple: (opts?: Record<string, unknown>) => Promise<SocialNativeResult>
 }
 interface SocialNativeResult {
-  credential?: { idToken?: string; accessToken?: string; nonce?: string }
+  credential?: { idToken?: string; accessToken?: string; nonce?: string; authorizationCode?: string }
 }
 
 /** The native Google/Apple sign-in plugin, present only inside the Olivio
@@ -658,6 +659,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const deleteMyAccount = React.useCallback(async () => {
     setError(null)
+    // Apple requires that deleting an account also revokes the Sign in with
+    // Apple token. That needs a fresh Apple authorization code, so ask Apple
+    // again (the person sees the normal Apple sheet) and revoke before the
+    // login is deleted. Best-effort: if they cancel or it isn't set up, the
+    // deletion still goes ahead.
+    const isApple = auth.currentUser?.providerData.some((p) => p.providerId === "apple.com")
+    const native = nativeAuthPlugin()
+    if (isApple && native) {
+      try {
+        const res = await native.signInWithApple()
+        const code = res.credential?.authorizationCode
+        if (code) await revokeAccessToken(auth, code)
+      } catch {
+        // Carry on with the deletion.
+      }
+    }
     const del = httpsCallable(functions, "selfDeleteAccount")
     await del({})
     await signOut(auth).catch(() => {
