@@ -1,5 +1,6 @@
 import * as React from "react"
-import { siApple, siGoogle } from "simple-icons"
+import { siApple } from "simple-icons"
+import { FcGoogle } from "react-icons/fc"
 import { useT } from "@/lib/i18n"
 import { useAuth } from "@/lib/auth-context"
 
@@ -47,7 +48,7 @@ export function SocialSignIn({ onDone }: { onDone: () => void }) {
         disabled={busy !== null}
         className="flex h-14 items-center justify-center gap-2.5 rounded-full border-[1.5px] border-[#E2E8E3] bg-white text-[17px] font-semibold text-[#16231D] disabled:opacity-60"
       >
-        <BrandIcon path={siGoogle.path} className="size-5" />
+        <FcGoogle className="size-5" aria-hidden />
         {t("Continue with Google")}
       </button>
       <p className="text-center text-[13px] text-[#64736B]">
