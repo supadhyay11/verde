@@ -70,7 +70,10 @@ async function getPlanInfo(db, businessId) {
   // trial = free period running, active = paid through a store,
   // expired = trial over and nothing paid. (Shown in the app; not yet used
   // to lock anyone out.)
-  const status = subscribed
+  const adminLocked = data?.adminLocked === true
+  const status = adminLocked
+    ? "expired"
+    : subscribed
     ? "active"
     : trialEndsAt && new Date(trialEndsAt) > new Date()
       ? "trial"
@@ -80,10 +83,13 @@ async function getPlanInfo(db, businessId) {
   return {
     plan: key,
     planName: PLANS[key].name,
-    maxTechnicians: PLANS[key].maxTechnicians,
+    maxTechnicians: Number.isInteger(data?.maxTechniciansOverride)
+      ? data.maxTechniciansOverride
+      : PLANS[key].maxTechnicians,
     used,
     trialEndsAt,
     status,
+    adminLocked,
     store: data?.store ?? null,
     interval: data?.interval ?? null,
     hasWebSubscription: Boolean(data?.stripeCustomerId),
@@ -194,10 +200,109 @@ exports.adminListBusinessPlans = onCall(async (request) => {
         interval: info.interval,
         used: info.used,
         maxTechnicians: info.maxTechnicians,
+        adminLocked: info.adminLocked,
+        plan: info.plan,
       }
     })
   )
   return { plans }
+})
+
+// Olivio admin only: change one business's plan, trial, lock or technician
+// limit. Every action is also written to adminAudit so there is a record.
+exports.adminUpdateBusiness = onCall(async (request) => {
+  const uid = request.auth?.uid
+  if (!uid) throw new HttpsError("unauthenticated", "You must be signed in.")
+  const db = getFirestore()
+  const me = (await db.collection("users").doc(uid).get()).data()
+  if (!me || me.role !== "admin") {
+    throw new HttpsError("permission-denied", "Only an admin account can do this.")
+  }
+  const { businessId, action, plan, days, max } = request.data || {}
+  if (typeof businessId !== "string" || !businessId) {
+    throw new HttpsError("invalid-argument", "businessId is required.")
+  }
+  if (!(await db.collection("businesses").doc(businessId).get()).exists) {
+    throw new HttpsError("not-found", "No such business.")
+  }
+  const ref = db.collection("businessPlans").doc(businessId)
+  const cur = (await ref.get()).data() || {}
+  const update = {}
+  switch (action) {
+    case "setPlan": {
+      if (!PLANS[plan]) throw new HttpsError("invalid-argument", "Unknown plan.")
+      if (plan === "pro") {
+        const used = await countTechnicians(db, businessId)
+        if (used > PLANS.pro.maxTechnicians && !Number.isInteger(cur.maxTechniciansOverride)) {
+          throw new HttpsError(
+            "failed-precondition",
+            `This business has ${used} technicians. Pro allows ${PLANS.pro.maxTechnicians}.`
+          )
+        }
+      }
+      update.plan = plan
+      break
+    }
+    case "extendTrial": {
+      if (!Number.isInteger(days) || days < 1 || days > 365) {
+        throw new HttpsError("invalid-argument", "days must be 1 to 365.")
+      }
+      const base = cur.trialEndsAt && new Date(cur.trialEndsAt).getTime() > Date.now()
+        ? new Date(cur.trialEndsAt).getTime()
+        : Date.now()
+      update.trialEndsAt = new Date(base + days * 86400000).toISOString()
+      update.locked = false
+      break
+    }
+    case "markPaid":
+      update.subscriptionActive = true
+      update.store = cur.store || "admin"
+      update.locked = false
+      break
+    case "unmarkPaid":
+      if (cur.store !== "admin") {
+        throw new HttpsError("failed-precondition", "This business pays through a store; only a manually marked one can be unmarked here.")
+      }
+      update.subscriptionActive = false
+      update.store = null
+      break
+    case "lock":
+      update.adminLocked = true
+      update.locked = true
+      break
+    case "unlock":
+      update.adminLocked = false
+      break
+    case "setMaxTechnicians":
+      if (max === null) {
+        update.maxTechniciansOverride = FieldValue.delete()
+      } else if (Number.isInteger(max) && max >= 1 && max <= 500) {
+        update.maxTechniciansOverride = max
+      } else {
+        throw new HttpsError("invalid-argument", "max must be 1 to 500, or null to reset.")
+      }
+      break
+    default:
+      throw new HttpsError("invalid-argument", "Unknown action.")
+  }
+  await ref.set(update, { merge: true })
+  await db.collection("adminAudit").add({
+    at: new Date().toISOString(),
+    adminUid: uid,
+    businessId,
+    action,
+    plan: plan ?? null,
+    days: days ?? null,
+    max: max ?? null,
+  })
+  if (action === "unlock") {
+    // Re-evaluate the trial-based lock right away instead of waiting an hour.
+    const d = (await ref.get()).data() || {}
+    const expired =
+      d.subscriptionActive !== true && !!d.trialEndsAt && new Date(d.trialEndsAt).getTime() <= Date.now()
+    await ref.set({ locked: expired }, { merge: true })
+  }
+  return getPlanInfo(db, businessId)
 })
 
 exports.assertRoomForTechnician = assertRoomForTechnician
@@ -217,7 +322,8 @@ exports.lockExpiredTrials = onSchedule("every 60 minutes", async () => {
   for (const doc of snap.docs) {
     const d = doc.data()
     const locked =
-      d.subscriptionActive !== true && !!d.trialEndsAt && new Date(d.trialEndsAt).getTime() <= now
+      d.adminLocked === true ||
+      (d.subscriptionActive !== true && !!d.trialEndsAt && new Date(d.trialEndsAt).getTime() <= now)
     if ((d.locked === true) !== locked) {
       batch.update(doc.ref, { locked })
       if (++n % 400 === 0) {

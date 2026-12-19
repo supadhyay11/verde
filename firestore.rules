@@ -45,8 +45,9 @@ service cloud.firestore {
     function bizWritable() {
       let planPath = /databases/$(database)/documents/businessPlans/$(myBusinessId());
       return !exists(planPath) ||
-        get(planPath).data.get('subscriptionActive', false) == true ||
-        get(planPath).data.get('locked', false) == false;
+        (get(planPath).data.get('adminLocked', false) != true &&
+          (get(planPath).data.get('subscriptionActive', false) == true ||
+           get(planPath).data.get('locked', false) == false));
     }
 
     function sameBusiness(resourceData) {

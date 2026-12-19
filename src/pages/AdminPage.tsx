@@ -15,10 +15,15 @@ interface PlanSummary {
   interval: string | null
   used: number
   maxTechnicians: number
+  adminLocked?: boolean
+  plan?: "pro" | "premium"
 }
+
+type AdminAction = "setPlan" | "extendTrial" | "markPaid" | "unmarkPaid" | "lock" | "unlock" | "setMaxTechnicians"
 
 function planChip(p?: PlanSummary) {
   if (!p) return { text: "No plan info", cls: "bg-muted text-muted-foreground" }
+  if (p.adminLocked) return { text: `${p.planName} - locked by admin`, cls: "bg-red-100 text-red-800" }
   if (p.status === "active")
     return { text: `${p.planName} - paid${p.interval ? ` (${p.interval})` : ""}`, cls: "bg-emerald-100 text-emerald-800" }
   if (p.status === "expired") return { text: `${p.planName} - trial ended`, cls: "bg-red-100 text-red-800" }
@@ -41,6 +46,32 @@ export function AdminPage() {
   const [error, setError] = React.useState<string | null>(null)
   const [q, setQ] = React.useState("")
   const [open, setOpen] = React.useState<string | null>(null)
+  const [busy, setBusy] = React.useState<string | null>(null)
+  const [notice, setNotice] = React.useState<string | null>(null)
+
+  async function run(
+    businessId: string,
+    action: AdminAction,
+    extra: Record<string, unknown> = {},
+    confirmText?: string
+  ) {
+    if (confirmText && !window.confirm(confirmText)) return
+    setBusy(businessId)
+    setNotice(null)
+    try {
+      const res = await httpsCallable<unknown, PlanSummary>(functions, "adminUpdateBusiness")({
+        businessId,
+        action,
+        ...extra,
+      })
+      setPlans((prev) => ({ ...prev, [businessId]: res.data }))
+      setNotice("Saved.")
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "That didn't work.")
+    } finally {
+      setBusy(null)
+    }
+  }
 
   React.useEffect(() => {
     let cancelled = false
@@ -111,7 +142,7 @@ export function AdminPage() {
           </span>
           <div>
             <h1 className="font-display text-xl font-extrabold leading-tight">Olivio admin</h1>
-            <p className="text-xs text-muted-foreground">{user?.email} - read-only</p>
+            <p className="text-xs text-muted-foreground">{user?.email}</p>
           </div>
         </div>
         <button
@@ -175,6 +206,96 @@ export function AdminPage() {
               </button>
               {isOpen && (
                 <div className="border-t border-border px-4 pb-4 pt-3 text-sm">
+                  {plans[b.id] ? (
+                    <div className="mb-4 rounded-xl bg-muted/50 p-3">
+                      <h3 className="mb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+                        Manage - {plans[b.id].used}/{plans[b.id].maxTechnicians} technicians
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {(["pro", "premium"] as const).map((pl) => (
+                          <button
+                            key={pl}
+                            type="button"
+                            disabled={busy === b.id || plans[b.id].plan === pl}
+                            onClick={() => run(b.id, "setPlan", { plan: pl })}
+                            className="min-h-9 rounded-full border border-border bg-card px-3 text-xs font-semibold disabled:opacity-50"
+                          >
+                            {plans[b.id].plan === pl ? `On ${pl === "pro" ? "Pro" : "Premium"}` : `Move to ${pl === "pro" ? "Pro" : "Premium"}`}
+                          </button>
+                        ))}
+                        {[7, 14, 30].map((d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            disabled={busy === b.id}
+                            onClick={() => run(b.id, "extendTrial", { days: d })}
+                            className="min-h-9 rounded-full border border-border bg-card px-3 text-xs font-semibold disabled:opacity-50"
+                          >
+                            +{d} days trial
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          disabled={busy === b.id}
+                          onClick={() => {
+                            const v = window.prompt("Technician limit for this business (blank = plan default):")
+                            if (v === null) return
+                            const n = v.trim() === "" ? null : Number(v)
+                            if (n !== null && !Number.isInteger(n)) return setNotice("Enter a whole number.")
+                            run(b.id, "setMaxTechnicians", { max: n }, n !== null && n < plans[b.id].used ? "That is below the current team size. Continue?" : undefined)
+                          }}
+                          className="min-h-9 rounded-full border border-border bg-card px-3 text-xs font-semibold disabled:opacity-50"
+                        >
+                          Technician limit
+                        </button>
+                        {plans[b.id].status === "active" ? (
+                          <button
+                            type="button"
+                            disabled={busy === b.id}
+                            onClick={() =>
+                              run(b.id, "unmarkPaid", {}, `Remove the manual "paid" mark from ${b.name}? They may become read-only.`)
+                            }
+                            className="min-h-9 rounded-full border border-border bg-card px-3 text-xs font-semibold disabled:opacity-50"
+                          >
+                            Remove paid mark
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busy === b.id}
+                            onClick={() => run(b.id, "markPaid")}
+                            className="min-h-9 rounded-full border border-border bg-card px-3 text-xs font-semibold disabled:opacity-50"
+                          >
+                            Mark as paid
+                          </button>
+                        )}
+                        {plans[b.id].adminLocked ? (
+                          <button
+                            type="button"
+                            disabled={busy === b.id}
+                            onClick={() => run(b.id, "unlock")}
+                            className="min-h-9 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+                          >
+                            Unlock
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busy === b.id}
+                            onClick={() =>
+                              run(b.id, "lock", {}, `Lock ${b.name}? They will be read-only until you unlock them.`)
+                            }
+                            className="min-h-9 rounded-full border border-red-300 bg-red-50 px-3 text-xs font-semibold text-red-800 disabled:opacity-50"
+                          >
+                            Lock (read-only)
+                          </button>
+                        )}
+                      </div>
+                      {notice && <p className="mt-2 text-xs text-muted-foreground">{notice}</p>}
+                    </div>
+                  ) : (
+                    <p className="mb-4 text-xs text-muted-foreground">Plan controls need the backend update (not live yet).</p>
+                  )}
                   <h3 className="mb-1 flex items-center gap-1.5 text-xs font-bold tracking-wide text-muted-foreground uppercase">
                     <Users className="size-3.5" /> Team
                   </h3>
