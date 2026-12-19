@@ -82,7 +82,7 @@ jobs:
           printf "%s" "$API_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_${API_KEY_ID}.p8"
           chmod 600 "$RUNNER_TEMP/keys/AuthKey_${API_KEY_ID}.p8"
 
-      - name: Archive (signed with Apple Distribution)
+      - name: Archive (ad-hoc signed so entitlements are embedded; real signing happens at export)
         if: steps.signing.outputs.signed == 'true'
         working-directory: native-shell/ios/App
         run: |
@@ -90,13 +90,10 @@ jobs:
             -project App.xcodeproj -scheme App \
             -configuration Release -destination "generic/platform=iOS" \
             -archivePath "$RUNNER_TEMP/Olivio.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${API_KEY_ID}.p8" \
-            -authenticationKeyID "$API_KEY_ID" \
-            -authenticationKeyIssuerID "$API_ISSUER" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
-            CODE_SIGN_STYLE=Automatic \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=YES CODE_SIGNING_ALLOWED=YES \
+            PROVISIONING_PROFILE_SPECIFIER="" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}"
 
       - name: Check the signed app has Sign in with Apple
