@@ -256,11 +256,13 @@ const {
   getTeamPlan,
   adminSetBusinessPlan,
   lockExpiredTrials,
+  adminListBusinessPlans,
 } = require("./plans")
 exports.onBusinessCreatedSetPlan = onBusinessCreatedSetPlan
 exports.getTeamPlan = getTeamPlan
 exports.adminSetBusinessPlan = adminSetBusinessPlan
 exports.lockExpiredTrials = lockExpiredTrials
+exports.adminListBusinessPlans = adminListBusinessPlans
 
 // English <-> Spanish: adds the other-language version of chat messages and
 // visit notes. See functions/translate.js.

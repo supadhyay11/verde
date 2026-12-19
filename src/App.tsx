@@ -26,6 +26,7 @@ import { ProfilePage } from "@/pages/ProfilePage"
 import { SupportPage } from "@/pages/SupportPage"
 import { JobReportPage } from "@/pages/JobReportPage"
 import { InvoicePage } from "@/pages/InvoicePage"
+import { AdminPage } from "@/pages/AdminPage"
 import { VerifyEmailScreen } from "@/components/VerifyEmailScreen"
 import { isBizAdmin, useAuth } from "@/lib/auth-context"
 import { JobsStoreProvider } from "@/lib/jobs-store"
@@ -38,6 +39,14 @@ function SplashScreen() {
       </span>
     </div>
   )
+}
+
+function RequireAdmin({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth()
+  if (loading) return <SplashScreen />
+  if (!user) return <Navigate to="/login" replace />
+  if (user.role !== "admin") return <Navigate to="/dashboard" replace />
+  return <>{children}</>
 }
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -86,6 +95,14 @@ export default function App() {
       {/* Public - no login required. Shared via the provider's "Send
           Invoice" text/email button on a customer. */}
       <Route path="/invoice/:invoiceId" element={<InvoicePage />} />
+      <Route
+        path="/admin"
+        element={
+          <RequireAdmin>
+            <AdminPage />
+          </RequireAdmin>
+        }
+      />
       <Route
         element={
           <RequireAuth>

@@ -226,7 +226,7 @@ export function AppShell() {
   }
 
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-md flex-col bg-background sm:my-4 sm:h-[850px] sm:rounded-[2.5rem] sm:border-8 sm:border-neutral-900 sm:shadow-[0_30px_80px_-20px_rgba(15,23,42,0.35)] overflow-hidden">
+    <div className="mx-auto flex h-[calc(100dvh-env(safe-area-inset-top))] w-full max-w-md flex-col bg-background sm:my-4 sm:h-[850px] sm:rounded-[2.5rem] sm:border-8 sm:border-neutral-900 sm:shadow-[0_30px_80px_-20px_rgba(15,23,42,0.35)] overflow-hidden">
       {impersonationBanner}
       <VerifyEmailBanner />
       <TrialEndedBanner />

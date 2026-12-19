@@ -171,6 +171,35 @@ exports.adminSetBusinessPlan = onCall(async (request) => {
   return getPlanInfo(db, businessId)
 })
 
+// Olivio admin only, read-only: every business's plan/trial status for the
+// admin console (clients can't read businessPlans directly).
+exports.adminListBusinessPlans = onCall(async (request) => {
+  const uid = request.auth?.uid
+  if (!uid) throw new HttpsError("unauthenticated", "You must be signed in.")
+  const db = getFirestore()
+  const me = (await db.collection("users").doc(uid).get()).data()
+  if (!me || me.role !== "admin") {
+    throw new HttpsError("permission-denied", "Only an admin account can view plans.")
+  }
+  const businesses = await db.collection("businesses").select().get()
+  const plans = {}
+  await Promise.all(
+    businesses.docs.map(async (b) => {
+      const info = await getPlanInfo(db, b.id)
+      plans[b.id] = {
+        planName: info.planName,
+        status: info.status,
+        trialEndsAt: info.trialEndsAt,
+        store: info.store,
+        interval: info.interval,
+        used: info.used,
+        maxTechnicians: info.maxTechnicians,
+      }
+    })
+  )
+  return { plans }
+})
+
 exports.assertRoomForTechnician = assertRoomForTechnician
 exports.assertWritable = assertWritable
 

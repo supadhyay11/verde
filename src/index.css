@@ -167,6 +167,9 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
+    /* In the iPhone/Android app the page draws under the clock and battery;
+       leave room for them so headers aren't hidden. 0 on desktop browsers. */
+    padding-top: env(safe-area-inset-top);
   }
   h1, h2, h3 {
     font-family: var(--font-display);
