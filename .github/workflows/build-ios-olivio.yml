@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     defaults:
       run:
         working-directory: native-shell
@@ -42,6 +42,13 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: native-shell/package-lock.json
+
+      - name: Select newest Xcode (Apple requires the iOS 26 SDK or later)
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          echo "Using $X"
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
 
       - name: Install dependencies
         run: npm ci
