@@ -1,0 +1,98 @@
+{
+  "project_info": {
+    "project_number": "575984972955",
+    "project_id": "verde-gardener-app",
+    "storage_bucket": "verde-gardener-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:575984972955:android:d21fbda01c074bafe9023e",
+        "android_client_info": {
+          "package_name": "com.dayolabs.olivio"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "575984972955-ah3ni5tpq8dc9jmoki5358epg77qfngk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.dayolabs.olivio",
+            "certificate_hash": "5300b1a4cb117818cd8d6ab5bdd89bf84a128eba"
+          }
+        },
+        {
+          "client_id": "575984972955-ki7i50088ctgo1dr0fbev99ekqhsaq5l.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.dayolabs.olivio",
+            "certificate_hash": "2dfb7bbe037c4535582b7bfe3ad27c6cf971d567"
+          }
+        },
+        {
+          "client_id": "575984972955-8e089kllmk85sbfs7evvt7uqbrhhl44a.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB3dgOEU7Ma8YCNeulOxjxFikDGvWKk34s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "575984972955-8e089kllmk85sbfs7evvt7uqbrhhl44a.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "575984972955-9eoli9p1ctv03ei9sa819s90e1p1fpj1.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.dayolabs.verde"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:575984972955:android:dfb00c5000590351e9023e",
+        "android_client_info": {
+          "package_name": "com.dayolabs.verde"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "575984972955-8e089kllmk85sbfs7evvt7uqbrhhl44a.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB3dgOEU7Ma8YCNeulOxjxFikDGvWKk34s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "575984972955-8e089kllmk85sbfs7evvt7uqbrhhl44a.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "575984972955-9eoli9p1ctv03ei9sa819s90e1p1fpj1.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.dayolabs.verde"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
