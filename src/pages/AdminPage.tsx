@@ -291,6 +291,30 @@ export function AdminPage() {
                           </button>
                         )}
                       </div>
+                      {b.id.startsWith("demo-") && (
+                        <button
+                          type="button"
+                          disabled={busy === b.id}
+                          onClick={async () => {
+                            setBusy(b.id)
+                            setNotice(null)
+                            try {
+                              const res = await httpsCallable<unknown, { skipped?: boolean; customers?: number }>(
+                                functions,
+                                "adminSeedDemoBusiness"
+                              )({ businessId: b.id })
+                              setNotice(res.data.skipped ? "Already has customers." : "Demo data added. Reload to see it.")
+                            } catch (err) {
+                              setNotice(err instanceof Error ? err.message : "That didn't work.")
+                            } finally {
+                              setBusy(null)
+                            }
+                          }}
+                          className="mt-2 min-h-9 rounded-full border border-border bg-card px-3 text-xs font-semibold disabled:opacity-50"
+                        >
+                          Fill with demo data
+                        </button>
+                      )}
                       {notice && <p className="mt-2 text-xs text-muted-foreground">{notice}</p>}
                     </div>
                   ) : (

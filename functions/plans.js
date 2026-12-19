@@ -305,6 +305,121 @@ exports.adminUpdateBusiness = onCall(async (request) => {
   return getPlanInfo(db, businessId)
 })
 
+// Olivio admin only: fill a DEMO business (id starting "demo-") with made-up
+// customers, visits and invoices for store screenshots and app review. No
+// emails are set, so nothing is ever sent to anyone. Safe to run again: it
+// does nothing if the business already has customers.
+exports.adminSeedDemoBusiness = onCall(async (request) => {
+  const uid = request.auth?.uid
+  if (!uid) throw new HttpsError("unauthenticated", "You must be signed in.")
+  const db = getFirestore()
+  const me = (await db.collection("users").doc(uid).get()).data()
+  if (!me || me.role !== "admin") {
+    throw new HttpsError("permission-denied", "Only an admin account can do this.")
+  }
+  const businessId = request.data?.businessId
+  if (typeof businessId !== "string" || !businessId.startsWith("demo-")) {
+    throw new HttpsError("invalid-argument", "Only demo businesses (ids starting demo-) can be filled.")
+  }
+  const biz = await db.collection("businesses").doc(businessId).get()
+  if (!biz.exists) throw new HttpsError("not-found", "No such business.")
+  const existing = await db.collection("properties").where("businessId", "==", businessId).limit(1).get()
+  if (!existing.empty) return { ok: true, skipped: true }
+
+  const day = (offset) => {
+    const d = new Date(Date.now() + offset * 86400000)
+    return d.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" })
+  }
+  const now = new Date().toISOString()
+  const customers = [
+    ["Maria Hernandez", "es", "412 Oak Hollow Dr, Walnut Creek, CA 94596", "(925) 555-0111", 140],
+    ["The Patel Family", "en", "88 Sycamore Ln, Walnut Creek, CA 94597", "(925) 555-0112", 180],
+    ["Robert & Linda Chen", "en", "1520 Hillcrest Ave, Pleasant Hill, CA 94523", "(925) 555-0113", 160],
+    ["Carlos Ramirez", "es", "27 Willow Bend Ct, Lafayette, CA 94549", "(925) 555-0114", 120],
+    ["Jennifer Brooks", "en", "905 Meadow View Rd, Orinda, CA 94563", "(925) 555-0115", 220],
+    ["Oakridge Dental Office", "en", "300 Main St Suite 4, Walnut Creek, CA 94596", "(925) 555-0116", 260],
+  ]
+  const props = []
+  for (let i = 0; i < customers.length; i++) {
+    const [customerName, language, address, phone, monthlyRate] = customers[i]
+    const ref = db.collection("properties").doc()
+    await ref.set({
+      businessId,
+      customerName,
+      language,
+      address,
+      phone,
+      monthlyRate,
+      ownerId: null,
+      claimed: false,
+      inviteCode: `DEMO${i + 1}${Math.random().toString(36).slice(2, 4).toUpperCase()}`,
+      createdAt: now,
+    })
+    props.push({ id: ref.id, customerName, address, monthlyRate })
+  }
+  const tasks = (done) =>
+    ["Mow and edge lawn", "Trim hedges and shrubs", "Weed flower beds", "Blow off walkways"].map((label, i) => ({
+      id: `t${i + 1}`,
+      label,
+      done,
+    }))
+  const jobs = [
+    [0, "scheduled", "Weekly Garden Service", day(0), "08:30 AM", 60, "weekly"],
+    [1, "scheduled", "Lawn Mowing", day(0), "10:00 AM", 45, "weekly"],
+    [2, "scheduled", "Hedge & Shrub Trimming", day(0), "01:00 PM", 90, "none"],
+    [3, "scheduled", "Full Service", day(1), "09:00 AM", 75, "biweekly"],
+    [4, "scheduled", "Seasonal Cleanup", day(2), "11:00 AM", 120, "none"],
+    [5, "completed", "Weekly Garden Service", day(-1), "09:00 AM", 60, "weekly"],
+    [0, "completed", "Weekly Garden Service", day(-7), "08:30 AM", 60, "weekly"],
+    [1, "completed", "Lawn Mowing", day(-3), "10:00 AM", 45, "weekly"],
+  ]
+  for (const [pi, status, serviceType, scheduledDate, scheduledTime, estMinutes, recurrence] of jobs) {
+    const p = props[pi]
+    await db.collection("jobs").add({
+      businessId,
+      propertyId: p.id,
+      ownerId: null,
+      technicianId: null,
+      status,
+      serviceType,
+      scheduledDate,
+      scheduledTime,
+      estMinutes,
+      tasks: tasks(status === "completed"),
+      recurrence,
+      createdAt: now,
+      ...(status === "completed" ? { completedAt: `${scheduledDate}T17:00:00.000Z` } : {}),
+      reportCustomerName: p.customerName,
+      reportAddress: p.address,
+      reportBusinessName: biz.data().name,
+    })
+  }
+  const invoices = [
+    [0, "December 2026", "paid"],
+    [1, "December 2026", "unpaid"],
+    [2, "December 2026", "unpaid"],
+    [5, "November 2026", "paid"],
+  ]
+  let n = 1000
+  for (const [pi, period, status] of invoices) {
+    const p = props[pi]
+    await db.collection("invoices").add({
+      businessId,
+      propertyId: p.id,
+      ownerId: null,
+      amount: p.monthlyRate,
+      period,
+      status,
+      createdAt: now,
+      invoiceNumber: n++,
+      dueDate: day(10),
+      ...(status === "paid" ? { paidAt: now } : {}),
+    })
+  }
+  await db.collection("businesses").doc(businessId).set({ nextInvoiceNumber: n }, { merge: true })
+  return { ok: true, customers: props.length, jobs: jobs.length, invoices: invoices.length }
+})
+
 exports.assertRoomForTechnician = assertRoomForTechnician
 exports.assertWritable = assertWritable
 
