@@ -93,6 +93,34 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}"
 
+      - name: Check the signed app has Sign in with Apple
+        if: steps.signing.outputs.signed == 'true'
+        working-directory: native-shell/ios/App
+        run: |
+          cat > "$RUNNER_TEMP/ExportCheck.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Olivio.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportCheck.plist" \
+            -exportPath "$RUNNER_TEMP/export-check" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${API_KEY_ID}.p8" \
+            -authenticationKeyID "$API_KEY_ID" \
+            -authenticationKeyIssuerID "$API_ISSUER"
+          mkdir -p "$RUNNER_TEMP/ipa" && unzip -q "$RUNNER_TEMP"/export-check/*.ipa -d "$RUNNER_TEMP/ipa"
+          codesign -d --entitlements :- "$RUNNER_TEMP"/ipa/Payload/App.app 2>&1 | tee "$RUNNER_TEMP/ent.txt"
+          grep -q "com.apple.developer.applesignin" "$RUNNER_TEMP/ent.txt"
+
       - name: Export and upload to TestFlight
         if: steps.signing.outputs.signed == 'true'
         working-directory: native-shell/ios/App

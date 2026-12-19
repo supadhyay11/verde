@@ -2,7 +2,11 @@ import { tr, getLang } from "@/lib/i18n/core"
 import * as React from "react"
 import {
   createUserWithEmailAndPassword,
+  GoogleAuthProvider,
+  OAuthProvider,
   onAuthStateChanged,
+  signInWithCredential,
+  signInWithPopup,
   RecaptchaVerifier,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -51,6 +55,32 @@ interface SignUpOwnerInput {
 
 type SignUpInput = SignUpProviderInput | SignUpOwnerInput
 
+/** What a first-time Google/Apple sign-in still has to tell us. */
+export type FinishSetupInput =
+  | { role: "provider"; name: string; businessName: string; businessAddress: string; phone?: string }
+  | { role: "owner"; name: string; inviteCode: string; phone?: string }
+
+type SocialProvider = "google" | "apple"
+
+interface NativeAuthPlugin {
+  signInWithGoogle: (opts?: Record<string, unknown>) => Promise<SocialNativeResult>
+  signInWithApple: (opts?: Record<string, unknown>) => Promise<SocialNativeResult>
+}
+interface SocialNativeResult {
+  credential?: { idToken?: string; accessToken?: string; nonce?: string }
+}
+
+/** The native Google/Apple sign-in plugin, present only inside the Olivio
+ * iPhone/Android app (see native-shell). Google blocks its sign-in page
+ * inside an app's embedded browser, so the apps use the phone's own sign-in. */
+function nativeAuthPlugin(): NativeAuthPlugin | undefined {
+  const cap = (window as unknown as {
+    Capacitor?: { isNativePlatform?: () => boolean; Plugins?: Record<string, unknown> }
+  }).Capacitor
+  if (!cap?.isNativePlatform?.()) return undefined
+  return cap.Plugins?.FirebaseAuthentication as NativeAuthPlugin | undefined
+}
+
 interface AuthContextValue {
   user: AppUser | null
   loading: boolean
@@ -81,6 +111,16 @@ interface AuthContextValue {
    * their team invite is turned into their profile). */
   confirmPhoneCode: (code: string) => Promise<void>
   signUp: (input: SignUpInput) => Promise<void>
+  /** Google / Apple sign-in. Existing accounts with the same email are
+   * signed straight in; brand-new people get `needsSetup` = true and are sent
+   * to the finish-setup screen. Resolves quietly if the person cancels. */
+  signInWithSocial: (provider: SocialProvider) => Promise<void>
+  /** True when someone signed in with Google/Apple but has no Olivio profile yet. */
+  needsSetup: boolean
+  /** The name/email Google or Apple gave us, to pre-fill the setup screen. */
+  socialProfile: { name: string; email: string } | null
+  /** Creates the business/profile for a first-time Google/Apple sign-in. */
+  completeSetup: (input: FinishSetupInput) => Promise<void>
   logout: () => Promise<void>
   resetPassword: (email: string) => Promise<void>
   /** Updates the signed-in user's own name/phone - both their users/{uid}
@@ -142,6 +182,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // hold off (rather than error out and sign the person out) while a
   // sign-up is actively running.
   const signingUpRef = React.useRef(false)
+  const [needsSetup, setNeedsSetup] = React.useState(false)
 
   React.useEffect(() => {
     const unsub = onAuthStateChanged(auth, (fbUser) => {
@@ -149,6 +190,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setEmailVerified(fbUser?.emailVerified)
       if (!fbUser) {
         setUser(null)
+        setNeedsSetup(false)
         setLoading(false)
       }
     })
@@ -184,6 +226,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ref,
       (snap) => {
         if (snap.exists()) {
+          setNeedsSetup(false)
           const data = snap.data()
           setUser({
             id: firebaseUser.uid,
@@ -206,6 +249,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // account being created and signUp() finishing its Firestore
         // writes - that's not an error, just wait for the next snapshot.
         if (signingUpRef.current) return
+
+        // Signed in with Google or Apple for the first time: that's not a
+        // broken sign-up, they just haven't told us about their business yet.
+        if (
+          firebaseUser.providerData.some(
+            (p) => p.providerId === "google.com" || p.providerId === "apple.com"
+          )
+        ) {
+          setUser(null)
+          setNeedsSetup(true)
+          setLoading(false)
+          return
+        }
 
         // Signed in with valid Firebase Auth credentials, but there's no
         // matching users/{uid} profile doc - most often a sign-up that
@@ -465,6 +521,116 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
+  const signInWithSocial = React.useCallback(async (provider: SocialProvider) => {
+    setError(null)
+    clearImpersonatingSession()
+    try {
+      const native = nativeAuthPlugin()
+      if (native) {
+        const res =
+          provider === "google" ? await native.signInWithGoogle() : await native.signInWithApple()
+        const idToken = res.credential?.idToken
+        if (!idToken) throw new Error(tr("Sign-in didn't finish. Please try again."))
+        const cred =
+          provider === "google"
+            ? GoogleAuthProvider.credential(idToken, res.credential?.accessToken)
+            : new OAuthProvider("apple.com").credential({
+                idToken,
+                rawNonce: res.credential?.nonce,
+              })
+        await signInWithCredential(auth, cred)
+        return
+      }
+      if (provider === "google") {
+        const g = new GoogleAuthProvider()
+        g.setCustomParameters({ prompt: "select_account" })
+        await signInWithPopup(auth, g)
+      } else {
+        const a = new OAuthProvider("apple.com")
+        a.addScope("email")
+        a.addScope("name")
+        await signInWithPopup(auth, a)
+      }
+    } catch (err) {
+      const code = (err as { code?: string })?.code ?? ""
+      const msg = String((err as { message?: string })?.message ?? "")
+      // Closing the sign-in sheet is not an error worth showing.
+      if (
+        code === "auth/popup-closed-by-user" ||
+        code === "auth/cancelled-popup-request" ||
+        /cancel/i.test(msg)
+      ) {
+        return
+      }
+      setError(mapAuthError(err))
+      throw err
+    }
+  }, [])
+
+  const completeSetup = React.useCallback(
+    async (input: FinishSetupInput) => {
+      const fb = auth.currentUser
+      if (!fb) throw new Error(tr("Not signed in."))
+      setError(null)
+      signingUpRef.current = true
+      try {
+        const email = fb.email ?? ""
+        await updateProfile(fb, { displayName: input.name }).catch(() => {})
+        if (input.role === "provider") {
+          const businessId = randomBusinessId()
+          await setDoc(doc(db, "businesses", businessId), {
+            name: input.businessName,
+            address: input.businessAddress,
+            customerCountRange: null,
+            teamSizeRange: null,
+            phone: null,
+            website: null,
+            hours: null,
+            ownerUid: fb.uid,
+            createdAt: serverTimestamp(),
+          })
+          await setDoc(doc(db, "users", fb.uid), {
+            businessId,
+            role: "provider",
+            businessRole: "admin",
+            name: input.name,
+            email,
+            phone: input.phone ?? null,
+            createdAt: serverTimestamp(),
+          })
+          const referralCode = getStoredReferral()
+          if (referralCode) {
+            httpsCallable(functions, "recordReferral")({ code: referralCode })
+              .then(() => clearStoredReferral())
+              .catch(() => {})
+          }
+        } else {
+          await httpsCallable(functions, "claimInvite")({
+            code: input.inviteCode.trim().toUpperCase(),
+            name: input.name,
+            email,
+            phone: input.phone ?? null,
+          })
+        }
+        setNeedsSetup(false)
+      } catch (err) {
+        setError(mapAuthError(err))
+        throw err
+      } finally {
+        signingUpRef.current = false
+      }
+    },
+    []
+  )
+
+  const socialProfile = React.useMemo(
+    () =>
+      needsSetup && firebaseUser
+        ? { name: firebaseUser.displayName ?? "", email: firebaseUser.email ?? "" }
+        : null,
+    [needsSetup, firebaseUser]
+  )
+
   const logout = React.useCallback(async () => {
     clearImpersonatingSession()
     await signOut(auth)
@@ -539,6 +705,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       sendPhoneCode,
       confirmPhoneCode,
       signUp,
+      signInWithSocial,
+      needsSetup,
+      socialProfile,
+      completeSetup,
       logout,
       resetPassword,
       updateUserProfile,
@@ -557,6 +727,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       sendPhoneCode,
       confirmPhoneCode,
       signUp,
+      signInWithSocial,
+      needsSetup,
+      socialProfile,
+      completeSetup,
       logout,
       resetPassword,
       updateUserProfile,
@@ -582,6 +756,12 @@ function mapAuthError(err: unknown): string {
   if (code.includes("user-not-found")) return tr("No account found with that email.")
   if (code.includes("weak-password"))
     return tr("Password should be at least 6 characters.")
+  if (code.includes("account-exists-with-different-credential"))
+    return tr("An account with this email already exists. Sign in with your email first, then use Google or Apple again.")
+  if (code.includes("operation-not-allowed"))
+    return tr("This sign-in option isn't turned on yet.")
+  if (code.includes("popup-blocked"))
+    return tr("Your browser blocked the sign-in window. Allow pop-ups and try again.")
   if (code.includes("invalid-email")) return tr("That email address looks invalid.")
   return err instanceof Error ? err.message : tr("Something went wrong.")
 }

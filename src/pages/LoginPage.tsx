@@ -4,6 +4,7 @@ import * as React from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { ArrowRight, Eye, EyeOff } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
+import { SocialSignIn } from "@/components/SocialSignIn"
 
 export function LoginPage() {
   const t = useT()
@@ -11,7 +12,7 @@ export function LoginPage() {
   const [password, setPassword] = React.useState("")
   const [submitting, setSubmitting] = React.useState(false)
   const [showPassword, setShowPassword] = React.useState(false)
-  const { signInWithIdentifier, sendPhoneCode, confirmPhoneCode, error, clearError } = useAuth()
+  const { signInWithIdentifier, sendPhoneCode, confirmPhoneCode, error, clearError, needsSetup } = useAuth()
   // Technicians sign in with a texted code instead of a password.
   const [mode, setMode] = React.useState<"email" | "phone">("email")
   const [phone, setPhone] = React.useState("")
@@ -19,6 +20,10 @@ export function LoginPage() {
   const [codeSent, setCodeSent] = React.useState(false)
   const navigate = useNavigate()
   const location = useLocation()
+  // First-time Google/Apple sign-in: no Olivio profile yet, so finish setup.
+  React.useEffect(() => {
+    if (needsSetup) navigate("/finish-setup", { replace: true })
+  }, [needsSetup, navigate])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -271,6 +276,13 @@ export function LoginPage() {
             </button>
           </form>
           )}
+
+          <div className="flex items-center gap-3 text-[13px] text-[#64736B]">
+            <div className="h-px flex-1 bg-[#E2E8E3]" />
+            {t("or")}
+            <div className="h-px flex-1 bg-[#E2E8E3]" />
+          </div>
+          <SocialSignIn onDone={goAfterSignIn} />
 
           <div className="flex items-center gap-3 text-[13px] text-[#64736B] lg:hidden">
             <div className="h-px flex-1 bg-[#E2E8E3]" />

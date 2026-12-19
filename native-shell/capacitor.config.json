@@ -6,6 +6,17 @@
     "url": "https://verde-gardener-app.web.app",
     "cleartext": false
   },
-  "android": { "allowMixedContent": false },
-  "backgroundColor": "#ffffff"
+  "android": {
+    "allowMixedContent": false
+  },
+  "backgroundColor": "#ffffff",
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com",
+        "apple.com"
+      ]
+    }
+  }
 }

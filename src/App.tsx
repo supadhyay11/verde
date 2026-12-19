@@ -5,6 +5,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom"
 import { AppShell } from "@/components/layout/AppShell"
 import { LoginPage } from "@/pages/LoginPage"
 import { SignUpPage } from "@/pages/SignUpPage"
+import { FinishSetupPage } from "@/pages/FinishSetupPage"
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage"
 import { JobsListPage } from "@/pages/JobsListPage"
 import { JobDetailPage } from "@/pages/JobDetailPage"
@@ -40,11 +41,12 @@ function SplashScreen() {
 }
 
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { user, loading, emailVerified } = useAuth()
+  const { user, loading, emailVerified, needsSetup } = useAuth()
   const location = useLocation()
   if (loading) return <SplashScreen />
   // Remember where they were headed (e.g. a "Refer now" link from the
   // website) so signing in lands them there instead of on Jobs.
+  if (!user && needsSetup) return <Navigate to="/finish-setup" replace />
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
   // Admin accounts aren't scoped to a single business, so they never enter
   // the normal provider/owner app shell - straight to the admin console.
@@ -76,6 +78,7 @@ export default function App() {
       <Route path="/support-info" element={<LegalPage kind="support" />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignUpPage />} />
+      <Route path="/finish-setup" element={<FinishSetupPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       {/* Public - no login required. Shared via the provider's Email/Text
           "Send Report" buttons on a completed job. */}
