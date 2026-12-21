@@ -1,5 +1,9 @@
 const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https")
 const { getFirestore } = require("firebase-admin/firestore")
+const { defineSecret } = require("firebase-functions/params")
+
+const STRIPE_SECRET_KEY = defineSecret("STRIPE_SECRET_KEY")
+const STRIPE_WEBHOOK_SECRET = defineSecret("STRIPE_WEBHOOK_SECRET")
 
 /**
  * Olivio subscriptions paid by card on the WEB (Stripe Checkout). People on
@@ -22,7 +26,7 @@ const PRICES = {
 }
 
 function stripeClient() {
-  const key = process.env.STRIPE_SECRET_KEY
+  const key = (STRIPE_SECRET_KEY.value() || "").trim()
   if (!key) return null
   return require("stripe")(key)
 }
@@ -41,7 +45,7 @@ async function providerBusiness(request) {
   return { db, me, businessId: me.businessId }
 }
 
-exports.createSubscriptionCheckout = onCall(async (request) => {
+exports.createSubscriptionCheckout = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (request) => {
   const { db, me, businessId } = await providerBusiness(request)
   const plan = request.data?.plan
   const interval = request.data?.interval === "yearly" ? "yearly" : "monthly"
@@ -106,7 +110,7 @@ exports.createSubscriptionCheckout = onCall(async (request) => {
   return { url: session.url }
 })
 
-exports.createBillingPortalLink = onCall(async (request) => {
+exports.createBillingPortalLink = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (request) => {
   const { db, businessId } = await providerBusiness(request)
   const stripe = stripeClient()
   if (!stripe) throw new HttpsError("failed-precondition", "unavailable")
@@ -142,9 +146,9 @@ async function applySubscription(sub) {
   await db.collection("businessPlans").doc(businessId).set(patch, { merge: true })
 }
 
-exports.stripeBillingWebhook = onRequest(async (req, res) => {
+exports.stripeBillingWebhook = onRequest({ secrets: [STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET] }, async (req, res) => {
   const stripe = stripeClient()
-  const secret = process.env.STRIPE_WEBHOOK_SECRET
+  const secret = (STRIPE_WEBHOOK_SECRET.value() || "").trim()
   if (!stripe || !secret) {
     res.status(503).send("Not set up")
     return
