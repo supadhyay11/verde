@@ -1,3 +1,5 @@
+import { isJobOverdue } from "@/lib/date"
+import { nameInitials } from "@/lib/display"
 import { useT, tr, locale } from "@/lib/i18n"
 import * as React from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
@@ -120,12 +122,7 @@ export function CustomerProfilePage() {
     updateCustomerSentiment(propertyId, sliderValue)
   }
 
-  const initials = property.customerName
-    .split(" ")
-    .map((n) => n[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase()
+  const initials = nameInitials(property.customerName)
   const action =
     "flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full border border-border bg-card text-[13px] font-semibold text-primary"
 
@@ -230,7 +227,7 @@ export function CustomerProfilePage() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-display text-[15px] font-semibold">{tr(job.serviceType)}</p>
-                  <StatusBadge status={job.status} />
+                  <StatusBadge status={job.status} overdue={isJobOverdue(job)} />
                 </div>
                 <p className="text-sm text-muted-foreground">
                   {formatDate(job.scheduledDate)}

@@ -1,3 +1,4 @@
+import { formatPhone, nameInitials } from "@/lib/display"
 import { useT } from "@/lib/i18n"
 import * as React from "react"
 import { useNavigate } from "react-router-dom"
@@ -545,12 +546,7 @@ export function CustomersPage() {
               <div key={property.id} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
                 <div className="flex items-start gap-3">
                   <span className="font-display flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-primary">
-                    {property.customerName
-                      .split(" ")
-                      .map((n) => n[0])
-                      .slice(0, 2)
-                      .join("")
-                      .toUpperCase()}
+                    {nameInitials(property.customerName)}
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <div className="flex items-center gap-1">
@@ -571,7 +567,7 @@ export function CustomersPage() {
                       </button>
                     </div>
                     <p className="truncate text-sm text-muted-foreground">{property.address}</p>
-                    {property.phone && <p className="text-xs text-muted-foreground">{property.phone}</p>}
+                    {property.phone && <p className="text-xs text-muted-foreground">{formatPhone(property.phone)}</p>}
                     {property.email && <p className="truncate text-xs text-muted-foreground">{property.email}</p>}
                   </div>
                   {property.claimed ? (

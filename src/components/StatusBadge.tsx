@@ -12,8 +12,17 @@ const STATUS_CONFIG: Record<
   scheduled: { label: "Scheduled", tone: "neutral" },
 }
 
-export function StatusBadge({ status, className }: { status: JobStatus; className?: string }) {
-  const config = STATUS_CONFIG[status]
+export function StatusBadge({
+  status,
+  overdue = false,
+  className,
+}: {
+  status: JobStatus
+  /** Provider screens only: the time slot passed and nobody started the job. */
+  overdue?: boolean
+  className?: string
+}) {
+  const config = overdue ? { label: "Overdue", tone: "error" as const } : STATUS_CONFIG[status]
   return (
     <Pill tone={config.tone} className={className}>
       {tr(config.label)}

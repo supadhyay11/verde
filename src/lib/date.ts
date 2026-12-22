@@ -71,3 +71,17 @@ export function to24Hour(value: string): string {
   if (period === "AM" && hours === 12) hours = 0
   return `${String(hours).padStart(2, "0")}:${minutes}`
 }
+
+/** True when a visit hasn't been started and its time slot (start time plus
+ * estimated minutes) has already passed. */
+export function isJobOverdue(
+  job: { status: string; scheduledDate: string; scheduledTime: string; estMinutes?: number },
+  now: Date = new Date()
+): boolean {
+  if (job.status !== "scheduled" && job.status !== "pending") return false
+  const today = localDateIso(now)
+  if (job.scheduledDate !== today) return job.scheduledDate < today
+  if (!/^\d{1,2}:\d{2}\s*(AM|PM)$/i.test(job.scheduledTime.trim())) return false
+  const [h, m] = to24Hour(job.scheduledTime).split(":").map(Number)
+  return now.getHours() * 60 + now.getMinutes() > h * 60 + m + (job.estMinutes ?? 0)
+}

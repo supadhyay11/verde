@@ -1,3 +1,4 @@
+import { formatPhone } from "@/lib/display"
 import { BackButton } from "@/components/BackButton"
 import { reportPhotos } from "@/lib/photos"
 import { BilingualNote, pickText } from "@/lib/i18n/text"
@@ -333,7 +334,7 @@ export function JobReportView({ job, preview = false }: { job: ServiceJob; previ
         <div className="flex flex-col items-center gap-1.5 px-2 pt-1 text-center">
           <p className="text-xs text-muted-foreground">
             {job.reportBusinessName ? t("Sent by {name}", { name: job.reportBusinessName }) : t("Thanks for your business!")}
-            {job.reportBusinessPhone ? ` \u00b7 ${job.reportBusinessPhone}` : ""}
+            {job.reportBusinessPhone ? ` \u00b7 ${formatPhone(job.reportBusinessPhone)}` : ""}
           </p>
           <a
             href="https://verde-gardener-app.web.app"

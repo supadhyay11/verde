@@ -31,3 +31,16 @@ export const STANDARD_EXTRA_TASKS: {
 export function extraTasksFor(hasSpa: boolean | undefined) {
   return STANDARD_EXTRA_TASKS.filter((t) => !t.spaOnly || hasSpa)
 }
+
+const EXTRA_TASK_WORDS: Record<string, RegExp> = {
+  weeds: /\bweed/i,
+  mulch: /\bmulch/i,
+  hedge: /\bhedge/i,
+  leaf: /\b(leaf|leaves)\b/i,
+}
+
+/** Whether a checklist item already covers an optional extra, so the job
+ * screen doesn't suggest "Trim hedges" next to "Trim hedges and shrubs". */
+export function coversExtraTask(task: { id: string; label: string }, extra: { id: string }) {
+  return task.id === extra.id || !!EXTRA_TASK_WORDS[extra.id]?.test(task.label)
+}

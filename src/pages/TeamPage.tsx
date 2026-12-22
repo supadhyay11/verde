@@ -1,3 +1,4 @@
+import { formatPhone, nameInitials } from "@/lib/display"
 import { useT, tr, getLang } from "@/lib/i18n"
 import * as React from "react"
 import { httpsCallable } from "firebase/functions"
@@ -233,19 +234,14 @@ export function TeamPage() {
               <Card key={member.id} className="gap-2 p-4">
                 <div className="flex items-center gap-3">
                   <span className="font-display flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-primary">
-                    {member.name
-                      .split(" ")
-                      .map((n) => n[0])
-                      .slice(0, 2)
-                      .join("")
-                      .toUpperCase()}
+                    {nameInitials(member.name)}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="font-display truncate text-[15px] font-semibold">
                       {member.name} {isSelf && <span className="font-normal text-muted-foreground">{t("(you)")}</span>}
                     </p>
                     <p className="truncate text-sm text-muted-foreground">
-                      {member.phone || member.email}
+                      {member.phone ? formatPhone(member.phone) : member.email}
                     </p>
                   </div>
                   <Pill tone={role === "admin" ? "sage" : "neutral"}>{tr(ROLE_LABEL[role])}</Pill>
@@ -304,11 +300,11 @@ export function TeamPage() {
           <Card key={inv.id} className="gap-2 p-4">
             <div className="flex items-center gap-3">
               <span className="font-display flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
-                {inv.name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()}
+                {nameInitials(inv.name)}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="font-display truncate text-[15px] font-semibold">{inv.name}</p>
-                <p className="truncate text-sm text-muted-foreground">{inv.phone}</p>
+                <p className="truncate text-sm text-muted-foreground">{formatPhone(inv.phone)}</p>
               </div>
               <Pill tone="neutral">{t("Waiting to sign in")}</Pill>
               <Button

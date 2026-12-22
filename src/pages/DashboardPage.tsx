@@ -1,5 +1,7 @@
+import { nameInitials } from "@/lib/display"
 import { useT, tr, locale } from "@/lib/i18n"
 import { Link } from "react-router-dom"
+import { StatusBadge } from "@/components/StatusBadge"
 import { TopBar } from "@/components/TopBar"
 import { Icon } from "@/components/olivio/Icon"
 import { Pill, Surface } from "@/components/olivio/ui"
@@ -7,7 +9,7 @@ import { money as fullMoney, isThisMonth } from "@/lib/invoice-view"
 import { mapsLink } from "@/lib/maps"
 import { isBizAdmin, useAuth } from "@/lib/auth-context"
 import { useJobsStore } from "@/lib/jobs-store"
-import { localDateIso, localTodayIso } from "@/lib/date"
+import { isJobOverdue, localDateIso, localTodayIso } from "@/lib/date"
 
 
 const MS_PER_DAY = 86_400_000
@@ -57,10 +59,7 @@ export function DashboardPage() {
 
   const isProvider = user?.role === "provider"
   const firstName = user?.name.split(" ")[0]
-  const initials = user?.name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
+  const initials = nameInitials(user?.name)
 
   const hour = new Date().getHours()
   const greeting = hour < 12 ? t("Good morning,") : hour < 18 ? t("Good afternoon,") : t("Good evening,")
@@ -206,7 +205,7 @@ export function DashboardPage() {
             {greeting} {firstName}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {dateLabel} {"\u00b7"} {t("{n} customers", { n: properties.length })}
+            {dateLabel} {"\u00b7"} {properties.length === 1 ? t("1 customer") : t("{n} customers", { n: properties.length })}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Link
@@ -229,7 +228,7 @@ export function DashboardPage() {
             <div>
               <p className="text-sm text-muted-foreground">{t("Today's Route Progress")}</p>
               <p className="font-display mt-1 text-[22px] leading-7 font-semibold">
-                {t("{n} jobs scheduled", { n: total })}
+                {total === 1 ? t("1 job scheduled") : t("{n} jobs scheduled", { n: total })}
               </p>
             </div>
             <Pill tone="sage">{t("{n}% done", { n: donePct })}</Pill>
@@ -278,9 +277,7 @@ export function DashboardPage() {
                     {upNextTech ? ` \u00b7 ${upNextTech.name}` : ""}
                   </p>
                 </div>
-                <Pill tone={upNext.status === "in-progress" ? "info" : "warning"}>
-                  {upNext.status === "in-progress" ? t("In Progress") : t("Scheduled")}
-                </Pill>
+                <StatusBadge status={upNext.status} overdue={isJobOverdue(upNext)} />
               </div>
               <p className="text-[15px]">{tr(upNext.serviceType)}</p>
               {upNextProp?.address && (
@@ -320,7 +317,7 @@ export function DashboardPage() {
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-xl font-semibold">{t("Needs attention")}</h2>
-              <Pill tone="warning">{t("{n} items", { n: attentionTotal })}</Pill>
+              <Pill tone="warning">{attentionTotal === 1 ? t("1 item") : t("{n} items", { n: attentionTotal })}</Pill>
             </div>
             <div className="flex flex-col gap-2">
               {attention.map((item) => (

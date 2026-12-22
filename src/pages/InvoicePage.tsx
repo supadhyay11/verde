@@ -1,3 +1,4 @@
+import { formatPhone } from "@/lib/display"
 import { BackButton } from "@/components/BackButton"
 import { LanguageToggle, useI18n, useT, locale } from "@/lib/i18n"
 import { VerdeMark } from "@/components/VerdeMark"
@@ -285,7 +286,7 @@ export function InvoiceView({ invoice, preview = false }: { invoice: Invoice; pr
 
         <p className="px-2 text-center text-xs text-muted-foreground">
           {invoice.snapBusinessName ? t("Sent by {name}", { name: invoice.snapBusinessName }) : t("Thanks for your business!")}
-          {invoice.snapBusinessPhone ? `  ${invoice.snapBusinessPhone}` : ""}
+          {invoice.snapBusinessPhone ? `  ${formatPhone(invoice.snapBusinessPhone)}` : ""}
         </p>
       </div>
     </div>

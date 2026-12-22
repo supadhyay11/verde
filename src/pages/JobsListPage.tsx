@@ -1,3 +1,4 @@
+import { nameInitials } from "@/lib/display"
 import { useT, tr } from "@/lib/i18n"
 import * as React from "react"
 import { Link, useNavigate } from "react-router-dom"
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { RoutePanel } from "@/components/RoutePanel"
 import { isBizAdmin, useAuth } from "@/lib/auth-context"
 import { useJobsStore } from "@/lib/jobs-store"
-import { format, formatTime12h, localDateIso, localTodayIso, to24Hour } from "@/lib/date"
+import { format, formatTime12h, isJobOverdue, localDateIso, localTodayIso, to24Hour } from "@/lib/date"
 import { mapsLink } from "@/lib/maps"
 import { compareByRoute } from "@/lib/route"
 import type { AppUser, Property, ServiceJob } from "@/types"
@@ -163,7 +164,7 @@ function JobCard({
             <p className="truncate text-xs text-muted-foreground">{property.address}</p>
           )}
         </div>
-        <StatusBadge status={job.status} />
+        <StatusBadge status={job.status} overdue={isProvider && isJobOverdue(job)} />
       </div>
 
       {editing ? (
@@ -574,10 +575,7 @@ export function JobsListPage() {
   return (
     <div className="flex min-h-full flex-col bg-background">
       <TopBar
-        initials={user?.name
-          .split(" ")
-          .map((n) => n[0])
-          .join("")}
+        initials={nameInitials(user?.name)}
       />
       <div className="flex flex-col gap-3 px-4 pt-2">
         {isProvider ? (

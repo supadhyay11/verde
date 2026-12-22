@@ -306,9 +306,10 @@ exports.adminUpdateBusiness = onCall(async (request) => {
 })
 
 // Olivio admin only: fill a DEMO business (id starting "demo-") with made-up
-// customers, visits and invoices for store screenshots and app review. No
-// emails are set, so nothing is ever sent to anyone. Safe to run again: it
-// does nothing if the business already has customers.
+// customers, visits and invoices for store screenshots and app review, or put
+// that sample data back in shape with today's dates. Safe to run again: it
+// reuses the records already there and never deletes any. No customer emails
+// or invoice phone numbers are set, so nothing is sent to anyone.
 exports.adminSeedDemoBusiness = onCall(async (request) => {
   const uid = request.auth?.uid
   if (!uid) throw new HttpsError("unauthenticated", "You must be signed in.")
@@ -321,103 +322,158 @@ exports.adminSeedDemoBusiness = onCall(async (request) => {
   if (typeof businessId !== "string" || !businessId.startsWith("demo-")) {
     throw new HttpsError("invalid-argument", "Only demo businesses (ids starting demo-) can be filled.")
   }
-  const biz = await db.collection("businesses").doc(businessId).get()
+  const bizRef = db.collection("businesses").doc(businessId)
+  const biz = await bizRef.get()
   if (!biz.exists) throw new HttpsError("not-found", "No such business.")
-  const existing = await db.collection("properties").where("businessId", "==", businessId).limit(1).get()
-  if (!existing.empty) return { ok: true, skipped: true }
+
+  const load = async (name) =>
+    (await db.collection(name).where("businessId", "==", businessId).get()).docs.map((d) => ({
+      ref: d.ref,
+      id: d.id,
+      data: d.data(),
+    }))
+  const [oldProps, oldJobs, oldInvoices] = await Promise.all([load("properties"), load("jobs"), load("invoices")])
 
   const day = (offset) => {
     const d = new Date(Date.now() + offset * 86400000)
     return d.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" })
   }
   const now = new Date().toISOString()
+  const period = new Date().toLocaleDateString("en-US", {
+    timeZone: "America/Los_Angeles",
+    month: "long",
+    year: "numeric",
+  })
+
+  // name, language, address, phone, monthly rate, has the app
   const customers = [
-    ["Maria Hernandez", "es", "412 Oak Hollow Dr, Walnut Creek, CA 94596", "(925) 555-0111", 140],
-    ["The Patel Family", "en", "88 Sycamore Ln, Walnut Creek, CA 94597", "(925) 555-0112", 180],
-    ["Robert & Linda Chen", "en", "1520 Hillcrest Ave, Pleasant Hill, CA 94523", "(925) 555-0113", 160],
-    ["Carlos Ramirez", "es", "27 Willow Bend Ct, Lafayette, CA 94549", "(925) 555-0114", 120],
-    ["Jennifer Brooks", "en", "905 Meadow View Rd, Orinda, CA 94563", "(925) 555-0115", 220],
-    ["Oakridge Dental Office", "en", "300 Main St Suite 4, Walnut Creek, CA 94596", "(925) 555-0116", 260],
+    ["Maria Hernandez", "es", "412 Oak Hollow Dr, Walnut Creek, CA 94596", "(925) 555-0111", 140, true],
+    ["The Patel Family", "en", "88 Sycamore Ln, Walnut Creek, CA 94597", "(925) 555-0112", 180, false],
+    ["Robert & Linda Chen", "en", "1520 Hillcrest Ave, Pleasant Hill, CA 94523", "(925) 555-0113", 160, true],
+    ["Carlos Ramirez", "es", "27 Willow Bend Ct, Lafayette, CA 94549", "(925) 555-0114", 120, true],
+    ["Jennifer Brooks", "en", "905 Meadow View Rd, Orinda, CA 94563", "(925) 555-0115", 220, true],
+    ["Oakridge Dental Office", "en", "300 Main St Suite 4, Walnut Creek, CA 94596", "(925) 555-0116", 260, true],
   ]
   const props = []
   for (let i = 0; i < customers.length; i++) {
-    const [customerName, language, address, phone, monthlyRate] = customers[i]
-    const ref = db.collection("properties").doc()
-    await ref.set({
-      businessId,
-      customerName,
-      language,
-      address,
-      phone,
-      monthlyRate,
-      ownerId: null,
-      claimed: false,
-      inviteCode: `DEMO${i + 1}${Math.random().toString(36).slice(2, 4).toUpperCase()}`,
-      createdAt: now,
-    })
-    props.push({ id: ref.id, customerName, address, monthlyRate })
+    const [customerName, language, address, phone, monthlyRate, claimed] = customers[i]
+    const fields = { customerName, language, address, phone, monthlyRate }
+    const old = oldProps.find((p) => p.data.customerName === customerName)
+    const ref = old ? old.ref : db.collection("properties").doc()
+    if (old) {
+      // A customer with a real test login attached stays signed up.
+      await ref.update({ ...fields, claimed: claimed || !!old.data.ownerId })
+    } else {
+      await ref.set({
+        ...fields,
+        businessId,
+        ownerId: null,
+        claimed,
+        inviteCode: `DEMO${i + 1}${Math.random().toString(36).slice(2, 4).toUpperCase()}`,
+        createdAt: now,
+      })
+    }
+    props.push({ id: ref.id, customerName, address, monthlyRate, ownerId: old?.data.ownerId ?? null })
   }
-  const tasks = (done) =>
+
+  const tasks = (doneCount) =>
     ["Mow and edge lawn", "Trim hedges and shrubs", "Weed flower beds", "Blow off walkways"].map((label, i) => ({
       id: `t${i + 1}`,
       label,
-      done,
+      done: i < doneCount,
     }))
   const jobs = [
-    [0, "scheduled", "Weekly Garden Service", day(0), "08:30 AM", 60, "weekly"],
-    [1, "scheduled", "Lawn Mowing", day(0), "10:00 AM", 45, "weekly"],
-    [2, "scheduled", "Hedge & Shrub Trimming", day(0), "01:00 PM", 90, "none"],
-    [3, "scheduled", "Full Service", day(1), "09:00 AM", 75, "biweekly"],
-    [4, "scheduled", "Seasonal Cleanup", day(2), "11:00 AM", 120, "none"],
-    [5, "completed", "Weekly Garden Service", day(-1), "09:00 AM", 60, "weekly"],
-    [0, "completed", "Weekly Garden Service", day(-7), "08:30 AM", 60, "weekly"],
-    [1, "completed", "Lawn Mowing", day(-3), "10:00 AM", 45, "weekly"],
+    [0, "completed", "Weekly Garden Service", 0, "8:30 AM", 60, "weekly"],
+    [5, "completed", "Weekly Garden Service", 0, "9:45 AM", 60, "weekly"],
+    [1, "in-progress", "Lawn Mowing", 0, "11:00 AM", 45, "weekly"],
+    [2, "scheduled", "Hedge & Shrub Trimming", 0, "1:00 PM", 90, "none"],
+    [4, "scheduled", "Seasonal Cleanup", 0, "3:00 PM", 120, "none"],
+    [3, "scheduled", "Full Service", 1, "9:00 AM", 75, "biweekly"],
+    [1, "completed", "Lawn Mowing", -7, "10:00 AM", 45, "weekly"],
+    [0, "completed", "Weekly Garden Service", -7, "8:30 AM", 60, "weekly"],
+    [5, "completed", "Weekly Garden Service", -7, "9:45 AM", 60, "weekly"],
   ]
-  for (const [pi, status, serviceType, scheduledDate, scheduledTime, estMinutes, recurrence] of jobs) {
-    const p = props[pi]
-    await db.collection("jobs").add({
-      businessId,
-      propertyId: p.id,
-      ownerId: null,
-      technicianId: null,
-      status,
-      serviceType,
-      scheduledDate,
-      scheduledTime,
-      estMinutes,
-      tasks: tasks(status === "completed"),
-      recurrence,
-      createdAt: now,
-      ...(status === "completed" ? { completedAt: `${scheduledDate}T17:00:00.000Z` } : {}),
-      reportCustomerName: p.customerName,
-      reportAddress: p.address,
-      reportBusinessName: biz.data().name,
-    })
+  const freeJobs = [...oldJobs]
+  // Prefer a record already in the same state for the same customer, so a
+  // finished visit keeps its photos and report; otherwise reuse any spare one.
+  const takeJob = (propertyId, status) => {
+    let i = freeJobs.findIndex((j) => j.data.propertyId === propertyId && j.data.status === status)
+    const same = i >= 0
+    if (!same) i = freeJobs.findIndex((j) => j.data.status !== "completed")
+    return i >= 0 ? { ref: freeJobs.splice(i, 1)[0].ref, same } : { ref: db.collection("jobs").doc(), same: false }
   }
-  const invoices = [
-    [0, "December 2026", "paid"],
-    [1, "December 2026", "unpaid"],
-    [2, "December 2026", "unpaid"],
-    [5, "November 2026", "paid"],
-  ]
-  let n = 1000
-  for (const [pi, period, status] of invoices) {
+  for (const [pi, status, serviceType, offset, scheduledTime, estMinutes, recurrence] of jobs) {
     const p = props[pi]
-    await db.collection("invoices").add({
-      businessId,
-      propertyId: p.id,
-      ownerId: null,
+    const scheduledDate = day(offset)
+    const { ref, same } = takeJob(p.id, status)
+    await ref.set(
+      {
+        businessId,
+        propertyId: p.id,
+        ownerId: p.ownerId,
+        technicianId: null,
+        status,
+        serviceType,
+        scheduledDate,
+        scheduledTime,
+        estMinutes,
+        tasks: tasks(status === "completed" ? 4 : status === "in-progress" ? 2 : 0),
+        recurrence,
+        createdAt: now,
+        ...(status === "completed" ? { completedAt: offset === 0 ? now : `${scheduledDate}T19:00:00.000Z` } : {}),
+        reportCustomerName: p.customerName,
+        reportAddress: p.address,
+        reportBusinessName: biz.data().name,
+      },
+      { merge: same }
+    )
+  }
+  // Spare open visits (repeat visits the app created) move to next week so
+  // none of them shows up as missed.
+  let spare = 0
+  for (const j of freeJobs) {
+    if (j.data.status === "completed") continue
+    await j.ref.update({ status: "scheduled", scheduledDate: day(7 + (spare++ % 5)) })
+  }
+
+  const invoices = [
+    [0, "paid"],
+    [1, "unpaid"],
+    [2, "unpaid"],
+    [3, "paid"],
+    [4, "paid"],
+    [5, "paid"],
+  ]
+  let n = Math.max(1000, biz.data().nextInvoiceNumber ?? 0)
+  for (const [pi, status] of invoices) {
+    const p = props[pi]
+    const old = oldInvoices.find((x) => x.data.propertyId === p.id)
+    const fields = {
       amount: p.monthlyRate,
       period,
       status,
       createdAt: now,
-      invoiceNumber: n++,
       dueDate: day(10),
-      ...(status === "paid" ? { paidAt: now } : {}),
-    })
+      snapCustomerName: p.customerName,
+    }
+    if (old) {
+      await old.ref.update({ ...fields, paidAt: status === "paid" ? now : FieldValue.delete() })
+    } else {
+      await db.collection("invoices").add({
+        ...fields,
+        businessId,
+        propertyId: p.id,
+        ownerId: p.ownerId,
+        invoiceNumber: n++,
+        ...(status === "paid" ? { paidAt: now } : {}),
+      })
+    }
   }
-  await db.collection("businesses").doc(businessId).set({ nextInvoiceNumber: n }, { merge: true })
-  return { ok: true, customers: props.length, jobs: jobs.length, invoices: invoices.length }
+  await bizRef.set(
+    { nextInvoiceNumber: n, venmoUsername: "Evergreen-Gardens-Demo", zelleContact: "(925) 555-0100" },
+    { merge: true }
+  )
+  return { ok: true, refreshed: oldProps.length > 0, customers: props.length, jobs: jobs.length, invoices: invoices.length }
 })
 
 exports.assertRoomForTechnician = assertRoomForTechnician

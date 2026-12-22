@@ -1,3 +1,4 @@
+import { nameInitials } from "@/lib/display"
 import * as React from "react"
 import { Link, useParams } from "react-router-dom"
 import { useT, locale } from "@/lib/i18n"
@@ -41,12 +42,7 @@ export function CustomerBillingPage() {
   const owed = list.filter((i) => invoiceState(i) === "unpaid").reduce((sum, i) => sum + i.amount, 0)
   const paidTotal = list.filter((i) => i.status === "paid").reduce((sum, i) => sum + i.amount, 0)
   const scheduled = list.filter((i) => invoiceState(i) === "scheduled").length
-  const initials = property.customerName
-    .split(" ")
-    .map((n) => n[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase()
+  const initials = nameInitials(property.customerName)
 
   return (
     <div className="flex min-h-full flex-col bg-background pb-6">

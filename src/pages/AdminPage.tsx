@@ -296,14 +296,15 @@ export function AdminPage() {
                           type="button"
                           disabled={busy === b.id}
                           onClick={async () => {
+                            if (!window.confirm(`Reset the sample customers, visits and invoices in ${b.name}? Changes made to them are overwritten.`)) return
                             setBusy(b.id)
                             setNotice(null)
                             try {
-                              const res = await httpsCallable<unknown, { skipped?: boolean; customers?: number }>(
+                              const res = await httpsCallable<unknown, { refreshed?: boolean }>(
                                 functions,
                                 "adminSeedDemoBusiness"
                               )({ businessId: b.id })
-                              setNotice(res.data.skipped ? "Already has customers." : "Demo data added. Reload to see it.")
+                              setNotice(res.data.refreshed ? "Demo data refreshed with today's dates." : "Demo data added.")
                             } catch (err) {
                               setNotice(err instanceof Error ? err.message : "That didn't work.")
                             } finally {
@@ -312,7 +313,7 @@ export function AdminPage() {
                           }}
                           className="mt-2 min-h-9 rounded-full border border-border bg-card px-3 text-xs font-semibold disabled:opacity-50"
                         >
-                          Fill with demo data
+                          Fill or refresh demo data
                         </button>
                       )}
                       {notice && <p className="mt-2 text-xs text-muted-foreground">{notice}</p>}

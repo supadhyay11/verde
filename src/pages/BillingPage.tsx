@@ -1,3 +1,4 @@
+import { nameInitials } from "@/lib/display"
 import { useT, locale, tr } from "@/lib/i18n"
 import * as React from "react"
 import { Link } from "react-router-dom"
@@ -633,7 +634,9 @@ export function BillingPage() {
               <span className="text-xs text-muted-foreground">{t("Recurring monthly")}</span>
               <span className="font-display text-[17px] leading-[22px] font-semibold tabular">{money(recurringMonthly)}</span>
               <span className="text-xs text-muted-foreground tabular">
-                {t("{n} active customers", { n: recurringCustomers.length })}
+                {recurringCustomers.length === 1
+                  ? t("1 customer on a monthly rate")
+                  : t("{n} customers on a monthly rate", { n: recurringCustomers.length })}
               </span>
             </div>
           </div>
@@ -750,12 +753,7 @@ export function BillingPage() {
                     className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-secondary/30"
                   >
                     <span className="font-display flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-primary">
-                      {property.customerName
-                        .split(" ")
-                        .map((n) => n[0])
-                        .slice(0, 2)
-                        .join("")
-                        .toUpperCase()}
+                      {nameInitials(property.customerName)}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="font-display truncate text-[15px] font-semibold">{property.customerName}</p>

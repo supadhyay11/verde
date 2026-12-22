@@ -1,3 +1,4 @@
+import { formatPhone, nameInitials } from "@/lib/display"
 import * as React from "react"
 import { LanguageToggle, useT } from "@/lib/i18n"
 import { Icon } from "@/components/olivio/Icon"
@@ -247,13 +248,7 @@ export function ProfilePage() {
   }
 
   const admin = isBizAdmin(user)
-  const initials = user.name
-    .split(" ")
-    .filter(Boolean)
-    .map((n) => n[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase()
+  const initials = nameInitials(user.name)
 
   return (
     <div className="relative flex min-h-full flex-col bg-background pb-8">
@@ -316,7 +311,7 @@ export function ProfilePage() {
                   </span>
                   {business.phone && (
                     <span className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
-                      <Icon name="call" className="shrink-0 text-[18px]" /> {business.phone}
+                      <Icon name="call" className="shrink-0 text-[18px]" /> {formatPhone(business.phone)}
                     </span>
                   )}
                 </span>
@@ -405,7 +400,7 @@ export function ProfilePage() {
         ) : (
           <Group>
             {user.email && <Row icon="mail" title={t("Account")} subtitle={user.email} onClick={startEditingAccount} />}
-            {user.phone && <Row icon="call" title={t("Phone")} subtitle={user.phone} onClick={startEditingAccount} />}
+            {user.phone && <Row icon="call" title={t("Phone")} subtitle={formatPhone(user.phone)} onClick={startEditingAccount} />}
             {admin && (
               <Row
                 icon="lock"

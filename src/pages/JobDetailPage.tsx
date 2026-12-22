@@ -20,9 +20,9 @@ import { Input } from "@/components/ui/input"
 import { useAuth } from "@/lib/auth-context"
 import { useJobsStore } from "@/lib/jobs-store"
 import { cn } from "@/lib/utils"
-import { extraTasksFor } from "@/lib/tasks"
+import { coversExtraTask, extraTasksFor } from "@/lib/tasks"
 import { inviteLink, inviteMessage, smsLink } from "@/lib/invite"
-import { formatTime12h, to24Hour } from "@/lib/date"
+import { formatTime12h, isJobOverdue, to24Hour } from "@/lib/date"
 import { mapsLink } from "@/lib/maps"
 import type { EquipmentStatus, ServiceReport, WaterStatus } from "@/types"
 
@@ -593,7 +593,7 @@ export function JobDetailPage() {
                 <h2 className="font-display truncate text-xl font-semibold">{property?.customerName}</h2>
                 <p className="text-sm text-muted-foreground">{tr(job.serviceType)}</p>
               </div>
-              <StatusBadge status={job.status} />
+              <StatusBadge status={job.status} overdue={isJobOverdue(job)} />
             </div>
             {property?.address && (
               <a
@@ -693,7 +693,7 @@ export function JobDetailPage() {
             <div className="mt-3">
               {(() => {
                 const remaining = extraTasksFor(property?.hasSpa).filter(
-                  (t) => !tasks.some((task) => task.id === t.id)
+                  (t) => !tasks.some((task) => coversExtraTask(task, t))
                 )
                 if (remaining.length === 0) return null
                 return (
