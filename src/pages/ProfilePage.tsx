@@ -13,6 +13,11 @@ import {
   getPushSupport,
   type PushPermissionState,
 } from "@/lib/push-notifications"
+import {
+  biometricLockEnabled,
+  biometricLockSupported,
+  setBiometricLockEnabled,
+} from "@/lib/biometric-lock"
 import { Link, useNavigate } from "react-router-dom"
 
 const CARD = "rounded-2xl border border-border bg-card shadow-[0_1px_10px_rgba(23,76,60,0.06)]"
@@ -89,6 +94,13 @@ export function ProfilePage() {
 
   React.useEffect(() => {
     getPushSupport().then(setPushState)
+  }, [])
+
+  // Face ID / fingerprint lock (store apps only; on by default).
+  const [lockSupported, setLockSupported] = React.useState(false)
+  const [lockOn, setLockOn] = React.useState(biometricLockEnabled)
+  React.useEffect(() => {
+    biometricLockSupported().then(setLockSupported)
   }, [])
 
   async function handleTogglePush() {
@@ -418,6 +430,28 @@ export function ProfilePage() {
                       : undefined
                 }
                 onClick={resetState === "sending" ? undefined : handleChangePassword}
+              />
+            )}
+            {lockSupported && (
+              <Row
+                icon="lock"
+                title={t("Require Face ID / fingerprint")}
+                subtitle={t("Ask for Face ID, fingerprint or your phone passcode when you reopen Olivio.")}
+                right={
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={lockOn}
+                    aria-label={t("Require Face ID / fingerprint")}
+                    onClick={() => {
+                      setBiometricLockEnabled(!lockOn)
+                      setLockOn(!lockOn)
+                    }}
+                    className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${lockOn ? "bg-primary" : "bg-border"}`}
+                  >
+                    <span className={`absolute top-1 size-6 rounded-full bg-white shadow transition-all ${lockOn ? "left-7" : "left-1"}`} />
+                  </button>
+                }
               />
             )}
             {pushState !== "unsupported" && (

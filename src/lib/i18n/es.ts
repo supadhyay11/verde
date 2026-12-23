@@ -1,6 +1,11 @@
 // English -> Spanish for every screen. The English text itself is the key.
 // Missing entries simply show in English.
 export const ES: Record<string, string> = {
+  "Unlock Olivio": "Desbloquear Olivio",
+  "Olivio is locked": "Olivio está bloqueado",
+  "Unlock": "Desbloquear",
+  "Require Face ID / fingerprint": "Exigir Face ID / huella",
+  "Ask for Face ID, fingerprint or your phone passcode when you reopen Olivio.": "Pedir Face ID, huella o el código de su teléfono al volver a abrir Olivio.",
   "Add photo": "Agregar foto",
   "you@example.com or (555) 123-4567": "usted@ejemplo.com o (555) 123-4567",
   "% shorter)": "% más corto)",

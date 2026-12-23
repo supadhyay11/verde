@@ -30,6 +30,7 @@ import { AdminPage } from "@/pages/AdminPage"
 import { VerifyEmailScreen } from "@/components/VerifyEmailScreen"
 import { isBizAdmin, useAuth } from "@/lib/auth-context"
 import { JobsStoreProvider } from "@/lib/jobs-store"
+import { BiometricLockGate } from "@/components/BiometricLockGate"
 
 function SplashScreen() {
   return (
@@ -66,7 +67,11 @@ function RequireAuth({ children }: { children: ReactNode }) {
   if (isBizAdmin(user) && !!user.email && emailVerified === false) {
     return <VerifyEmailScreen required />
   }
-  return <JobsStoreProvider>{children}</JobsStoreProvider>
+  return (
+    <BiometricLockGate>
+      <JobsStoreProvider>{children}</JobsStoreProvider>
+    </BiometricLockGate>
+  )
 }
 
 // Customers, Billing, and Team are administrative surfaces - a

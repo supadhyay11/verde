@@ -75,6 +75,8 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Olivio uses Face ID to keep your business information private when you reopen the app.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Olivio uses the camera so you can add photos to jobs and messages.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
