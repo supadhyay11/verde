@@ -1,4 +1,5 @@
-import { useT, locale } from "@/lib/i18n"
+import { periodLabel } from "@/lib/date"
+import { useT, trc, locale } from "@/lib/i18n"
 import { Navigate } from "react-router-dom"
 import { Icon } from "@/components/olivio/Icon"
 import { Pill } from "@/components/olivio/ui"
@@ -22,7 +23,7 @@ function InvoiceRow({ invoice }: { invoice: Invoice }) {
       className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
     >
       <div className="min-w-0">
-        <p className="font-display text-[15px] font-semibold">{invoice.period}</p>
+        <p className="font-display text-[15px] font-semibold">{periodLabel(invoice.period)}</p>
         {invoice.invoiceNumber != null && (
           <p className="font-mono text-xs text-muted-foreground">#{invoice.invoiceNumber}</p>
         )}
@@ -88,7 +89,7 @@ export function MyInvoicesPage() {
             {paid.length > 0 && (
               <div className="flex flex-col gap-2">
                 <h3 className="font-display px-1 text-xl font-semibold">
-                  {t("Paid")}
+                  {trc("invoices", "Paid")}
                 </h3>
                 {paid.map((invoice) => (
                   <InvoiceRow key={invoice.id} invoice={invoice} />

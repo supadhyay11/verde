@@ -176,7 +176,7 @@ export function TeamPage() {
                 {plan.used} {t("of")} {plan.maxTechnicians} {t("crew members")}
               </p>
               <Pill tone="sage">
-                {plan.planName} {t("plan")}
+                {t("{plan} plan", { plan: plan.planName })}
               </Pill>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-muted">
@@ -191,7 +191,7 @@ export function TeamPage() {
                   ? t("You're at the limit for Pro. Premium covers up to 10 crew members.")
                   : t("You're at the limit for Premium.")}{" "}
                 <Link to="/support" className="font-medium text-primary underline-offset-2 hover:underline">
-                  {t("Contact us to")} {plan.plan === "pro" ? "upgrade" : "add more"}
+                  {plan.plan === "pro" ? t("Contact us to upgrade") : t("Contact us to add more")}
                 </Link>
                 .
               </p>

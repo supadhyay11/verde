@@ -1,3 +1,4 @@
+import { periodLabel } from "@/lib/date"
 import { BackButton } from "@/components/BackButton"
 import { LanguageToggle, useI18n, useT, locale } from "@/lib/i18n"
 import { VerdeMark } from "@/components/VerdeMark"
@@ -182,7 +183,7 @@ export function InvoiceView({ invoice, preview = false }: { invoice: Invoice; pr
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[15px] font-medium">{t("Service")}</p>
-              <p className="text-sm text-muted-foreground">{invoice.period}</p>
+              <p className="text-sm text-muted-foreground">{periodLabel(invoice.period)}</p>
             </div>
             <span className="font-display font-semibold tabular">
               {money((invoice.amount ?? 0) - (invoice.extraCharges ?? []).reduce((a, e) => a + e.amount, 0))}

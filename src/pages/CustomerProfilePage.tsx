@@ -1,3 +1,4 @@
+import { periodLabel } from "@/lib/date"
 import { useT, tr, locale } from "@/lib/i18n"
 import * as React from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
@@ -45,6 +46,7 @@ function daysSince(iso: string): number {
 function customerSinceLabel(createdAt: string | undefined): string {
   if (!createdAt) return tr("Unknown")
   const days = daysSince(createdAt)
+  if (days < 1) return tr("{date} (today)", { date: formatDate(createdAt) })
   if (days < 30) return tr(days === 1 ? "{date} ({n} day ago)" : "{date} ({n} days ago)", { date: formatDate(createdAt), n: days })
   const months = Math.floor(days / 30)
   if (months < 24) return tr(months === 1 ? "{date} ({n} month ago)" : "{date} ({n} months ago)", { date: formatDate(createdAt), n: months })
@@ -262,7 +264,7 @@ export function CustomerProfilePage() {
               >
                 <div className="min-w-0">
                   <p className="font-display text-[15px] font-semibold">
-                    {inv.period} <span className="font-mono text-xs font-normal text-muted-foreground">{invoiceNumberLabel(inv)}</span>
+                    {periodLabel(inv.period)} <span className="font-mono text-xs font-normal text-muted-foreground">{invoiceNumberLabel(inv)}</span>
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {inv.paidAt && st === "paid"

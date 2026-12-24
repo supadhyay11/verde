@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { InvoiceView } from "@/pages/InvoicePage"
 import { useJobsStore } from "@/lib/jobs-store"
-import { localTodayIso } from "@/lib/date"
+import { localTodayIso, periodLabel } from "@/lib/date"
 import type { Invoice, Property } from "@/types"
 
 /** "YYYY-MM" for right now - the value a native <input type="month">
@@ -63,7 +63,7 @@ export function propertyBillingStatus(invoices: Invoice[]) {
   if (invoices.length === 0) return { label: tr("No invoices yet"), tone: "muted" as const }
   const latest = invoices[0]
   if (latest.scheduledSendAt && !latest.sentAt) {
-    return { label: tr("Scheduled {date}", { date: latest.scheduledSendAt }), tone: "info" as const }
+    return { label: tr("Scheduled {date}", { date: formatScheduledDate(latest.scheduledSendAt) }), tone: "info" as const }
   }
   if (latest.status === "paid") return { label: tr("Paid"), tone: "success" as const }
   return { label: tr("Unpaid"), tone: "destructive" as const }
@@ -707,7 +707,7 @@ export function BillingPage() {
                         <span className="truncate text-[15px] leading-5 font-semibold">{name}</span>
                         <span className="font-mono text-[13px] text-muted-foreground">{invoiceNumberLabel(inv)}</span>
                       </div>
-                      <span className="truncate text-sm text-muted-foreground">{inv.period}</span>
+                      <span className="truncate text-sm text-muted-foreground">{periodLabel(inv.period)}</span>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
                       <span className="font-display text-[15px] leading-5 font-semibold tabular">{money(inv.amount)}</span>

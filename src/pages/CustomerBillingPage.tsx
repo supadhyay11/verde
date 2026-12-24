@@ -1,3 +1,4 @@
+import { periodLabel } from "@/lib/date"
 import * as React from "react"
 import { Link, useParams } from "react-router-dom"
 import { useT, locale } from "@/lib/i18n"
@@ -197,7 +198,7 @@ export function CustomerBillingPage() {
               <div key={inv.id} className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
                 <Link to={`/billing/invoices/${inv.id}`} className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-display text-[15px] font-semibold">{inv.period}</p>
+                    <p className="font-display text-[15px] font-semibold">{periodLabel(inv.period)}</p>
                     <p className="font-mono text-xs text-muted-foreground">{invoiceNumberLabel(inv)}</p>
                     <p className="text-sm text-muted-foreground">
                       {state === "paid" && inv.paidAt

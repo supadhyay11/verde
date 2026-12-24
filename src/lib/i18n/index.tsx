@@ -3,7 +3,7 @@ import { useAuth } from "@/lib/auth-context"
 import { ES } from "@/lib/i18n/es"
 import { fill, setCurrentLang, type Lang, type Vars } from "@/lib/i18n/core"
 
-export { getLang, tr, trIn, locale } from "@/lib/i18n/core"
+export { getLang, tr, trc, trIn, locale } from "@/lib/i18n/core"
 export type { Lang }
 
 

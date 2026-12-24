@@ -375,7 +375,7 @@ export function SignUpPage() {
                 <div className="space-y-1.5">
                   <Label>{t("Website (optional)")}</Label>
                   <Input
-                    placeholder={t("www.sunnypoolcare.com")}
+                    placeholder={t("www.yourgardenbusiness.com")}
                     value={website}
                     onChange={(e) => setWebsite(e.target.value)}
                   />

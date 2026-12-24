@@ -1,4 +1,4 @@
-import { useT, tr, locale } from "@/lib/i18n"
+import { useT, tr, trc, locale } from "@/lib/i18n"
 import { Link } from "react-router-dom"
 import { TopBar } from "@/components/TopBar"
 import { Icon } from "@/components/olivio/Icon"
@@ -94,7 +94,7 @@ export function DashboardPage() {
               <p className="font-display mt-1 text-[28px] leading-8 font-bold">{activeJobs.length}</p>
             </Surface>
             <Surface>
-              <p className="text-sm text-muted-foreground">{t("Completed")}</p>
+              <p className="text-sm text-muted-foreground">{trc("visits", "Completed")}</p>
               <p className="font-display mt-1 text-[28px] leading-8 font-bold text-primary">{completedCount}</p>
             </Surface>
           </div>
