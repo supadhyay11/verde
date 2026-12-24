@@ -26,8 +26,24 @@ interface BiometricPlugin {
 }
 
 function plugin(): BiometricPlugin | undefined {
-  return (window as unknown as { Capacitor?: { Plugins?: { BiometricAuth?: BiometricPlugin } } }).Capacitor
-    ?.Plugins?.BiometricAuth
+  const cap = (window as unknown as {
+    Capacitor?: {
+      Plugins?: { BiometricAuth?: BiometricPlugin }
+      registerPlugin?: (name: string) => BiometricPlugin
+      isPluginAvailable?: (name: string) => boolean
+    }
+  }).Capacitor
+  // Preferred: ask Capacitor for the plugin by name. This also works when the
+  // web app is loaded from the web (as in the store apps), where the plugin is
+  // not pre-attached to Capacitor.Plugins.
+  try {
+    if (cap?.registerPlugin && cap.isPluginAvailable?.("BiometricAuth") !== false) {
+      return cap.registerPlugin("BiometricAuth")
+    }
+  } catch {
+    // fall through to the older lookup
+  }
+  return cap?.Plugins?.BiometricAuth
 }
 
 function isNative(): boolean {
