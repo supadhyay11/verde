@@ -1,4 +1,4 @@
-name: Preview Olivio marketing site fix
+name: Preview Olivio marketing site changes
 
 on:
   push:
@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: supadhyay11/dayolabs-site
-          ref: olivio-es-fix
+          ref: olivio-website-readiness
       - name: Build preview folder from the olivio target
         run: |
           mkdir -p preview
@@ -23,6 +23,6 @@ jobs:
           repoToken: "${{ secrets.GITHUB_TOKEN }}"
           firebaseServiceAccount: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}"
           projectId: verde-gardener-app
-          channelId: olivio-site-es-fix
-          expires: 7d
+          channelId: olivio-site-readiness
+          expires: 14d
           entryPoint: preview
