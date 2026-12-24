@@ -238,7 +238,7 @@ export function AdminPage() {
                           type="button"
                           disabled={busy === b.id}
                           onClick={() => {
-                            const v = window.prompt("Technician limit for this business (blank = plan default):")
+                            const v = window.prompt("Crew limit for this business (blank = plan default):")
                             if (v === null) return
                             const n = v.trim() === "" ? null : Number(v)
                             if (n !== null && !Number.isInteger(n)) return setNotice("Enter a whole number.")
@@ -246,7 +246,7 @@ export function AdminPage() {
                           }}
                           className="min-h-9 rounded-full border border-border bg-card px-3 text-xs font-semibold disabled:opacity-50"
                         >
-                          Technician limit
+                          Crew limit
                         </button>
                         {plans[b.id].status === "active" ? (
                           <button

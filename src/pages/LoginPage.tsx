@@ -139,7 +139,7 @@ export function LoginPage() {
                 onClick={() => switchMode(m)}
                 className={`h-10 flex-1 rounded-full ${mode === m ? "bg-white text-[#174C3C] shadow-sm" : "text-[#64736B]"}`}
               >
-                {m === "email" ? t("Email") : t("Technician (phone)")}
+                {m === "email" ? t("Email") : t("Crew (phone)")}
               </button>
             ))}
           </div>

@@ -26,7 +26,7 @@ const INCLUDED: { icon: string; label: string; sub: string }[] = [
   { icon: "photo_camera", label: "Professional service reports with photos", sub: "Send clean, branded job reports to customers." },
   { icon: "receipt_long", label: "Easy invoicing with Venmo & Zelle", sub: "Create invoices and get paid faster." },
   { icon: "forum", label: "Direct customer messaging", sub: "Keep all your customer conversations in one place." },
-  { icon: "groups", label: "Crew accounts with easy phone sign-in", sub: "Add technicians and get them started in minutes." },
+  { icon: "groups", label: "Crew accounts with easy phone sign-in", sub: "Add your crew and get them started in minutes." },
   { icon: "translate", label: "Bilingual experience \u2014 English & Espa\u00f1ol", sub: "A simple, seamless experience for your whole team." },
 ]
 
@@ -159,7 +159,7 @@ export function PlanPage() {
           {info && (
             <div className="flex flex-col gap-1.5">
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">{t("Technicians")}</span>
+                <span className="text-muted-foreground">{t("Crew")}</span>
                 <span className="tabular font-semibold">
                   {info.used} / {info.maxTechnicians}
                 </span>
@@ -227,7 +227,7 @@ export function PlanPage() {
                 )}
                 <p className="flex items-center gap-2 pt-1 text-[15px] font-semibold">
                   <Icon name="groups" className="text-[20px] text-primary" />
-                  {t("Up to {n} technicians", { n: p.techs })}
+                  {t("Up to {n} crew members", { n: p.techs })}
                 </p>
               </button>
             )

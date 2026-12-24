@@ -280,7 +280,7 @@ export function ProfilePage() {
             {user.role === "provider"
               ? admin
                 ? t("Service Provider \u00b7 Admin")
-                : t("Technician")
+                : t("Crew member")
               : t("Property Owner")}
           </span>
         </div>

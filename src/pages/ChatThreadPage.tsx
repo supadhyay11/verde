@@ -95,7 +95,7 @@ export function ChatThreadPage() {
   return (
     <div className="flex min-h-full flex-col bg-background">
       <TopBar
-        title={counterpart?.name ?? "Conversation"}
+        title={counterpart?.name ?? t("Conversation")}
         showBack
         backTo="/chat"
       />

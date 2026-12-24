@@ -620,7 +620,7 @@ export function JobsListPage() {
       {isProvider && isAdmin && view === "list" && team.length > 1 && (
         <div className="flex items-center gap-2 px-4 pt-3">
           <label htmlFor="jobsTechFilter" className="text-sm text-muted-foreground">
-            {t("Technician")}
+            {t("Crew")}
           </label>
           <select
             id="jobsTechFilter"

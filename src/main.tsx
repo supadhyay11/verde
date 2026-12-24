@@ -6,9 +6,12 @@ import App from './App.tsx'
 import { AuthProvider } from '@/lib/auth-context'
 import { I18nProvider } from '@/lib/i18n'
 import { captureReferralFromUrl } from '@/lib/referral'
+import { captureAttribution } from '@/lib/attribution'
 
 // Remember a ?ref= referral code from the link the moment the app opens.
 captureReferralFromUrl()
+// Remember which ad or link brought them here (utm_* tags, fbclid).
+captureAttribution()
 
 // The PWA plugin's auto-injected registerSW.js only registers the
 // service worker - it doesn't reload the page once a NEW version

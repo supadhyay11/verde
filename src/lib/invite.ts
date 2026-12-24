@@ -59,6 +59,6 @@ export function invoiceTextMessage(
 export function technicianWelcomeMessage(lang: "en" | "es", name: string): string {
   const link = "https://verde-gardener-app.web.app/login"
   return lang === "es"
-    ? `Hola ${name}, lo agregué al equipo en Olivio. Abra ${link}, toque "Técnico (teléfono)" e ingrese este número. Le llegará un código de 6 dígitos para entrar.`
-    : `Hi ${name}, I added you to the team on Olivio. Open ${link}, tap "Technician (phone)" and enter this number. You'll get a 6-digit code by text to sign in.`
+    ? `Hola ${name}, lo agregué al equipo en Olivio. Abra ${link}, toque "Equipo (teléfono)" e ingrese este número. Le llegará un código de 6 dígitos para entrar.`
+    : `Hi ${name}, I added you to the team on Olivio. Open ${link}, tap "Crew (phone)" and enter this number. You'll get a 6-digit code by text to sign in.`
 }

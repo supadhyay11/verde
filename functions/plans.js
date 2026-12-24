@@ -116,8 +116,8 @@ async function assertRoomForTechnician(db, businessId) {
     throw new HttpsError(
       "failed-precondition",
       info.plan === "pro"
-        ? `Your Pro plan includes up to ${info.maxTechnicians} technicians. Upgrade to Premium (up to ${PLANS.premium.maxTechnicians}) to add more.`
-        : `Your Premium plan includes up to ${info.maxTechnicians} technicians. Contact support@dayolabs.com if you need a larger team.`
+        ? `Your Pro plan includes up to ${info.maxTechnicians} crew members. Upgrade to Premium (up to ${PLANS.premium.maxTechnicians}) to add more.`
+        : `Your Premium plan includes up to ${info.maxTechnicians} crew members. Contact support@dayolabs.com if you need a larger team.`
     )
   }
 }
@@ -169,7 +169,7 @@ exports.adminSetBusinessPlan = onCall(async (request) => {
     if (used > PLANS.pro.maxTechnicians) {
       throw new HttpsError(
         "failed-precondition",
-        `This business has ${used} technicians. Pro allows ${PLANS.pro.maxTechnicians}, so remove some first.`
+        `This business has ${used} crew members. Pro allows ${PLANS.pro.maxTechnicians}, so remove some first.`
       )
     }
   }
@@ -236,7 +236,7 @@ exports.adminUpdateBusiness = onCall(async (request) => {
         if (used > PLANS.pro.maxTechnicians && !Number.isInteger(cur.maxTechniciansOverride)) {
           throw new HttpsError(
             "failed-precondition",
-            `This business has ${used} technicians. Pro allows ${PLANS.pro.maxTechnicians}.`
+            `This business has ${used} crew members. Pro allows ${PLANS.pro.maxTechnicians}.`
           )
         }
       }

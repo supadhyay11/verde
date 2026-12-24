@@ -27,6 +27,7 @@ import {
 import { httpsCallable } from "firebase/functions"
 import { auth, db, functions } from "@/lib/firebase"
 import { clearStoredReferral, getStoredReferral } from "@/lib/referral"
+import { getSignupSource } from "@/lib/attribution"
 import { clearImpersonatingSession } from "@/pages/ImpersonatePage"
 import type { AppUser, UserRole } from "@/types"
 
@@ -444,6 +445,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             website: input.website ?? null,
             hours: input.hours ?? null,
             ownerUid: cred.user.uid,
+            // Which ad/link they came from (utm_* tags, fbclid) and which
+            // app they signed up in. See src/lib/attribution.ts.
+            signupSource: getSignupSource(),
             createdAt: serverTimestamp(),
           })
 
@@ -588,6 +592,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             website: null,
             hours: null,
             ownerUid: fb.uid,
+            signupSource: getSignupSource(),
             createdAt: serverTimestamp(),
           })
           await setDoc(doc(db, "users", fb.uid), {

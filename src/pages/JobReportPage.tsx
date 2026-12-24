@@ -279,7 +279,7 @@ export function JobReportView({ job, preview = false }: { job: ServiceJob; previ
                     ? t("Mower, tools & equipment")
                     : job.report.attentionNotes
                       ? pickText(job.report.attentionNotes, job.attentionNotesI18n, lang).shown
-                      : t("See technician for details")}
+                      : t("Ask the crew for details")}
                 </span>
                 <Pill tone={job.report.equipmentStatus === "running" ? "sage" : "warning"}>
                   {job.report.equipmentStatus === "running" ? t("Running Smoothly") : t("Needs Attention")}

@@ -17,7 +17,7 @@ import type { BusinessRole } from "@/types"
 
 const ROLE_LABEL: Record<BusinessRole, string> = {
   admin: "Admin",
-  technician: "Technician",
+  technician: "Crew member",
 }
 
 function CopyableCredential({ label, value }: { label: string; value: string }) {
@@ -166,14 +166,14 @@ export function TeamPage() {
 
       <div className="flex flex-col gap-4 px-4">
         <p className="text-sm text-muted-foreground">
-          {t("Add technicians to your team so they can log in and complete the jobs you schedule for them. Admins can manage customers, billing, and the team; technicians only see and complete their assigned jobs.")}
+          {t("Add crew members to your team so they can log in and complete the jobs you schedule for them. Admins can manage customers, billing, and the team; crew members only see and complete their assigned jobs.")}
         </p>
 
         {plan && (
           <Card className="gap-1 p-3.5">
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-semibold">
-                {plan.used} {t("of")} {plan.maxTechnicians} {t("technicians")}
+                {plan.used} {t("of")} {plan.maxTechnicians} {t("crew members")}
               </p>
               <Pill tone="sage">
                 {plan.planName} {t("plan")}
@@ -188,7 +188,7 @@ export function TeamPage() {
             {atLimit && (
               <p className="pt-1 text-xs text-muted-foreground">
                 {plan.plan === "pro"
-                  ? t("You're at the limit for Pro. Premium covers up to 10 technicians.")
+                  ? t("You're at the limit for Pro. Premium covers up to 10 crew members.")
                   : t("You're at the limit for Premium.")}{" "}
                 <Link to="/support" className="font-medium text-primary underline-offset-2 hover:underline">
                   {t("Contact us to")} {plan.plan === "pro" ? "upgrade" : "add more"}
@@ -260,7 +260,7 @@ export function TeamPage() {
                       className="h-9 flex-1 rounded-lg border border-input bg-transparent px-2.5 text-xs"
                     >
                       <option value="admin">{t("Admin")}</option>
-                      <option value="technician">{t("Technician")}</option>
+                      <option value="technician">{t("Crew member")}</option>
                     </select>
                     {confirmRemoveUid === member.id ? (
                       <div className="flex items-center gap-1.5">
@@ -378,7 +378,7 @@ export function TeamPage() {
             disabled={atLimit}
             onClick={() => setAdding(true)}
           >
-            <Plus className="size-4" /> {t("Add a Technician")}
+            <Plus className="size-4" /> {t("Add a Crew Member")}
           </Button>
         )}
 
