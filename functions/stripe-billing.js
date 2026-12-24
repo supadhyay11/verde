@@ -31,6 +31,19 @@ function stripeClient() {
   return require("stripe")(key)
 }
 
+/** The saved Stripe customer id if it exists for the current key's mode
+ * (live or sandbox) and isn't deleted; otherwise null so a new one is made. */
+async function usableCustomer(stripe, id) {
+  if (!id) return null
+  try {
+    const c = await stripe.customers.retrieve(id)
+    return c && !c.deleted ? id : null
+  } catch (err) {
+    if (err && err.code === "resource_missing") return null
+    throw err
+  }
+}
+
 async function providerBusiness(request) {
   const uid = request.auth?.uid
   if (!uid) throw new HttpsError("unauthenticated", "You must be signed in.")
@@ -70,7 +83,9 @@ exports.createSubscriptionCheckout = onCall({ secrets: [STRIPE_SECRET_KEY] }, as
     }
   }
 
-  let customer = data.stripeCustomerId
+  // A customer saved while Olivio used the Stripe sandbox doesn't exist in
+  // live mode (and the other way round), so check it before using it.
+  let customer = await usableCustomer(stripe, data.stripeCustomerId)
   if (!customer) {
     const c = await stripe.customers.create({
       email: me.email || undefined,
@@ -115,9 +130,10 @@ exports.createBillingPortalLink = onCall({ secrets: [STRIPE_SECRET_KEY] }, async
   const stripe = stripeClient()
   if (!stripe) throw new HttpsError("failed-precondition", "unavailable")
   const data = (await db.collection("businessPlans").doc(businessId).get()).data() ?? {}
-  if (!data.stripeCustomerId) throw new HttpsError("failed-precondition", "No web subscription to manage.")
+  const customer = await usableCustomer(stripe, data.stripeCustomerId)
+  if (!customer) throw new HttpsError("failed-precondition", "No web subscription to manage.")
   const portal = await stripe.billingPortal.sessions.create({
-    customer: data.stripeCustomerId,
+    customer,
     return_url: `${PUBLIC_APP_URL}/plan`,
   })
   return { url: portal.url }
