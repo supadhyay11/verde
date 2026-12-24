@@ -1,0 +1,28 @@
+name: Preview Olivio marketing site fix
+
+on:
+  push:
+    branches: [ops/olivio-site-preview]
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: supadhyay11/dayolabs-site
+          ref: olivio-es-fix
+      - name: Build preview folder from the olivio target
+        run: |
+          mkdir -p preview
+          cp -r sites/olivio preview/public
+          jq '{hosting: (.hosting[] | select(.target=="olivio") | del(.target) | .public="public")}' firebase.json > preview/firebase.json
+          cat preview/firebase.json
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: "${{ secrets.GITHUB_TOKEN }}"
+          firebaseServiceAccount: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}"
+          projectId: verde-gardener-app
+          channelId: olivio-site-es-fix
+          expires: 7d
+          entryPoint: preview
