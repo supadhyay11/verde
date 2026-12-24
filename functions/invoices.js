@@ -1,4 +1,14 @@
 const { L } = require("./lang")
+
+// Periods are saved in English ("December 2026"); a Spanish email shows a
+// plain "Month YYYY" period as "diciembre de 2026" (custom periods as typed).
+const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+const MONTHS_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+function periodEs(period) {
+  const m = /^([A-Za-z]+) (\d{4})$/.exec(String(period || "").trim())
+  const i = m ? MONTHS_EN.indexOf(m[1]) : -1
+  return i >= 0 ? `${MONTHS_ES[i]} de ${m[2]}` : period || ""
+}
 const { sendInvoiceText } = require("./sms")
 const { onDocumentCreated } = require("firebase-functions/v2/firestore")
 const { onSchedule } = require("firebase-functions/v2/scheduler")
@@ -369,7 +379,7 @@ async function sendInvoicePdfEmail({ apiKey, from, invoice, invoiceId }) {
     text: [
       l(`Hi ${invoice.snapCustomerName || "there"},`, `Hola ${invoice.snapCustomerName || ""},`),
       "",
-      l(`Your ${invoice.period} garden service invoice${invoiceNo != null ? ` (#${invoiceNo})` : ""} from ${businessName} is ${amountStr}.`, `Su factura de servicio de jardinería de ${invoice.period}${invoiceNo != null ? ` (#${invoiceNo})` : ""} de ${businessName} es de ${amountStr}.`),
+      l(`Your ${invoice.period} garden service invoice${invoiceNo != null ? ` (#${invoiceNo})` : ""} from ${businessName} is ${amountStr}.`, `Su factura de servicio de jardinería de ${periodEs(invoice.period)}${invoiceNo != null ? ` (#${invoiceNo})` : ""} de ${businessName} es de ${amountStr}.`),
       "",
       `${l("View & pay online", "Ver y pagar en línea")}: ${invoiceLink}`,
       ...(venmo ? [`${l("Pay with Venmo", "Pagar con Venmo")} (${invoice.snapVenmoUsername}): ${venmo}`] : []),
@@ -385,7 +395,7 @@ async function sendInvoicePdfEmail({ apiKey, from, invoice, invoiceId }) {
         ? `<p style="text-align:center;margin:0 0 16px;"><img src="${escapeHtml(invoice.snapBusinessLogoUrl)}" alt="${escapeHtml(businessName)}" style="max-height:48px;max-width:200px;" /></p>`
         : "",
       `<p>${l("Hi", "Hola")} ${escapeHtml(invoice.snapCustomerName || l("there", ""))},</p>`,
-      `<p>${l(`Your ${escapeHtml(invoice.period)} garden service invoice${invoiceNo != null ? ` (#${invoiceNo})` : ""} from ${escapeHtml(businessName)} is <strong>${amountStr}</strong>.`, `Su factura de servicio de jardinería de ${escapeHtml(invoice.period)}${invoiceNo != null ? ` (#${invoiceNo})` : ""} de ${escapeHtml(businessName)} es de <strong>${amountStr}</strong>.`)}</p>`,
+      `<p>${l(`Your ${escapeHtml(invoice.period)} garden service invoice${invoiceNo != null ? ` (#${invoiceNo})` : ""} from ${escapeHtml(businessName)} is <strong>${amountStr}</strong>.`, `Su factura de servicio de jardinería de ${escapeHtml(periodEs(invoice.period))}${invoiceNo != null ? ` (#${invoiceNo})` : ""} de ${escapeHtml(businessName)} es de <strong>${amountStr}</strong>.`)}</p>`,
       `<p style="text-align:center;margin:28px 0;">`,
       `<a href="${invoiceLink}" style="background:#1F7A3D;color:#ffffff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600;display:inline-block;">${l("View &amp; Pay Invoice", "Ver y pagar factura")}</a>`,
       `</p>`,

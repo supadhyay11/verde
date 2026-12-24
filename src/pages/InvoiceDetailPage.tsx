@@ -1,3 +1,4 @@
+import { periodLabel } from "@/lib/date"
 import { locale, useT } from "@/lib/i18n"
 import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
@@ -109,7 +110,7 @@ export function InvoiceDetailPage() {
               {t("Invoice")} {invoiceNumberLabel(invoice)}
             </h1>
             <p className="truncate text-sm text-muted-foreground">
-              {name} {"·"} {invoice.period}
+              {name} {"·"} {periodLabel(invoice.period)}
             </p>
           </div>
           <Pill tone={state === "paid" ? "sage" : state === "scheduled" ? "neutral" : "info"}>
@@ -154,7 +155,7 @@ export function InvoiceDetailPage() {
             </span>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[15px] leading-5 font-semibold">{invoice.period}</p>
+                <p className="text-[15px] leading-5 font-semibold">{periodLabel(invoice.period)}</p>
                 {invoice.notes && <p className="mt-0.5 text-sm text-muted-foreground">{invoice.notes}</p>}
               </div>
               <p className="font-display text-[15px] font-semibold tabular">

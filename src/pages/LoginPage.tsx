@@ -222,7 +222,7 @@ export function LoginPage() {
                 inputMode="email"
                 autoCapitalize="none"
                 autoComplete="username"
-                placeholder="you@example.com"
+                placeholder={t("you@example.com")}
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 required

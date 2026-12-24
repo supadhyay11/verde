@@ -323,7 +323,7 @@ export function LegalPage({ kind }: { kind: Kind }) {
             : es ? <SupportEs /> : <Support />}
         {es && kind !== "support" && (
           <p className="text-sm text-muted-foreground">
-            Esta es una traducción de nuestra {kind === "privacy" ? "política de privacidad" : "términos del servicio"} en inglés.
+            Esta es una traducción de {kind === "privacy" ? "nuestra política de privacidad" : "nuestros términos del servicio"} en inglés.
           </p>
         )}
         <nav className="flex gap-4 border-t border-border pt-4 text-sm font-semibold text-primary">

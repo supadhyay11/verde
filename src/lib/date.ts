@@ -15,6 +15,21 @@ const MONTHS = [
   "Dec",
 ]
 
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+const MONTHS_LONG_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+
+/** An invoice's period as shown on screen. Periods are saved in English
+ * ("December 2026", also what the monthly-invoice job matches on), so in
+ * Spanish a plain "Month YYYY" period is shown as "diciembre de 2026".
+ * Anything else (a custom period someone typed) is shown as typed. */
+export function periodLabel(period: string | undefined | null): string {
+  if (!period) return ""
+  if (getLang() !== "es") return period
+  const m = /^([A-Za-z]+) (\d{4})$/.exec(period.trim())
+  const i = m ? MONTHS_LONG.indexOf(m[1]) : -1
+  return i >= 0 ? `${MONTHS_LONG_ES[i]} de ${m![2]}` : period
+}
+
 export function format(date: Date, pattern: "MMM d, yyyy" = "MMM d, yyyy") {
   void pattern
   if (getLang() === "es") return `${date.getDate()} ${MONTHS_ES[date.getMonth()]} ${date.getFullYear()}`

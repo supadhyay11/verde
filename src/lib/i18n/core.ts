@@ -33,3 +33,11 @@ export function tr(text: string, vars?: Vars): string {
   return fill(currentLang === "es" ? (ES[text] ?? text) : text, vars)
 }
 
+
+/** Like tr(), for a word whose Spanish depends on what it describes (e.g.
+ * "All" is "Todos" for customers but "Todas" for invoices). Looks up
+ * "text|context" first, then plain "text". English shows the text as is. */
+export function trc(context: string, text: string, vars?: Vars): string {
+  if (currentLang !== "es") return fill(text, vars)
+  return fill(ES[`${text}|${context}`] ?? ES[text] ?? text, vars)
+}

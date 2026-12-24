@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n"
+import { useT, trc } from "@/lib/i18n"
 import * as React from "react"
 import { useNavigate } from "react-router-dom"
 import QRCode from "qrcode"
@@ -418,9 +418,9 @@ export function CustomersPage() {
             value={statusFilter ?? "all"}
             onChange={(id) => setStatusFilter(id === "all" ? null : (id as "active" | "pending"))}
             options={[
-              { id: "all", label: `${t("All")} (${properties.length})` },
+              { id: "all", label: `${trc("customers", "All")} (${properties.length})` },
               { id: "active", label: `${t("Active")} (${properties.filter((p) => p.claimed).length})` },
-              { id: "pending", label: `${t("Pending")} (${properties.filter((p) => !p.claimed).length})` },
+              { id: "pending", label: `${trc("customers", "Pending")} (${properties.filter((p) => !p.claimed).length})` },
             ]}
           />
         )}
