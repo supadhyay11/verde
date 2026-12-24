@@ -296,7 +296,10 @@ export function LoginPage() {
             {t("Create an account")}
           </Link>
           <p className="text-center text-[13px] text-[#64736B] lg:hidden">
-            {t("Got an invite code from your garden service? Tap Create an account.")}
+            {t("Got an invite code from your garden service?")}{" "}
+            <Link to="/signup?invite" className="font-semibold text-[#247A52] hover:underline">
+              {t("Enter it here")}
+            </Link>
           </p>
           <p className="hidden text-center text-[15px] text-[#64736B] lg:block">
             {t("New to Olivio?")}{" "}

@@ -1,4 +1,3 @@
-import { Icon } from "@/components/olivio/Icon"
 import { LanguageToggle, useT, tr } from "@/lib/i18n"
 import { VerdeMark } from "@/components/VerdeMark"
 import * as React from "react"
@@ -22,8 +21,8 @@ function isEmailValid(email: string): boolean {
 }
 
 /** Dots + "Step X of N" label shown above each screen of the provider
- * wizard. Not shown on the role-choice screen or the (single-screen)
- * owner sign-up - only the multi-step provider flow needs orientation. */
+ * wizard. Not shown on the (single-screen) owner sign-up - only the
+ * multi-step provider flow needs orientation. */
 function StepProgress({
   step,
   total,
@@ -84,16 +83,19 @@ function ChoiceChips({
   )
 }
 
-type Screen = "role" | "owner-form" | "provider-wizard"
+type Screen = "owner-form" | "provider-wizard"
 
 export function SignUpPage() {
   const t = useT()
   const [searchParams] = useSearchParams()
   const codeFromLink = searchParams.get("code")
 
-  // Arriving via a scanned invite link skips straight to the (simple,
-  // single-screen) owner form, same as before this redesign.
-  const [screen, setScreen] = React.useState<Screen>(codeFromLink ? "owner-form" : "role")
+  // Sign-up lands straight on the business (provider) account form, as in
+  // Tadpool. Property owners reach their invite-code form from the "Have an
+  // invite code?" link; a scanned invite link (?code=) or the login page's
+  // invite-code link (?invite) opens that form directly.
+  const startOnOwnerForm = codeFromLink !== null || searchParams.has("invite")
+  const [screen, setScreen] = React.useState<Screen>(startOnOwnerForm ? "owner-form" : "provider-wizard")
   const [providerStep, setProviderStep] = React.useState(1)
   const PROVIDER_STEPS = 5
 
@@ -173,10 +175,6 @@ export function SignUpPage() {
   }
 
   const headerCopy: Record<string, { title: string; subtitle: string }> = {
-    role: {
-      title: t("Create Account"),
-      subtitle: t("Set up your Olivio account."),
-    },
     "owner-form": {
       title: t("Create Account"),
       subtitle: t("Set up your Olivio account."),
@@ -206,43 +204,6 @@ export function SignUpPage() {
       </div>
 
       <div className="mx-auto w-full max-w-sm px-6 py-6">
-        {screen === "role" && (
-          <div className="flex flex-col gap-3">
-            <button
-              type="button"
-              onClick={() => setScreen("provider-wizard")}
-              className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary"
-            >
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
-                <Icon name="storefront" className="text-[26px]" />
-              </span>
-              <span className="flex flex-col gap-0.5">
-                <span className="font-display text-[17px] font-semibold">{t("I'm a Service Provider")}</span>
-                <span className="text-sm text-muted-foreground">
-                  {t("I run a gardening or landscaping business and want to manage customers, jobs, and billing.")}
-                </span>
-              </span>
-              <Icon name="chevron_right" className="ml-auto text-[22px] text-muted-foreground" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setScreen("owner-form")}
-              className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary"
-            >
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
-                <Icon name="home" className="text-[26px]" />
-              </span>
-              <span className="flex flex-col gap-0.5">
-                <span className="font-display text-[17px] font-semibold">{t("I'm a Property Owner")}</span>
-                <span className="text-sm text-muted-foreground">
-                  {t("My garden service provider gave me an invite code to track my service.")}
-                </span>
-              </span>
-              <Icon name="chevron_right" className="ml-auto text-[22px] text-muted-foreground" />
-            </button>
-          </div>
-        )}
-
         {screen === "owner-form" && (
           <form onSubmit={handleOwnerSubmit} className="w-full space-y-4">
             <div className="space-y-1.5">
@@ -299,10 +260,14 @@ export function SignUpPage() {
             {!codeFromLink && (
               <button
                 type="button"
-                onClick={() => setScreen("role")}
+                onClick={() => {
+                  clearError()
+                  setProviderStep(1)
+                  setScreen("provider-wizard")
+                }}
                 className="flex w-full items-center justify-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
               >
-                <ArrowLeft className="size-3.5" /> {t("Back")}
+                <ArrowLeft className="size-3.5" /> {t("Run a garden business? Create a business account")}
               </button>
             )}
           </form>
@@ -446,18 +411,17 @@ export function SignUpPage() {
             )}
 
             <div className="mt-6 flex gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                className="flex-1"
-                onClick={() => {
-                  if (providerStep === 1) setScreen("role")
-                  else setProviderStep((s) => s - 1)
-                }}
-              >
-                <ArrowLeft className="size-4" /> {t("Back")}
-              </Button>
+              {providerStep > 1 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="flex-1"
+                  onClick={() => setProviderStep((s) => s - 1)}
+                >
+                  <ArrowLeft className="size-4" /> {t("Back")}
+                </Button>
+              )}
               {providerStep < PROVIDER_STEPS ? (
                 <Button
                   type="button"
@@ -484,6 +448,22 @@ export function SignUpPage() {
               )}
             </div>
           </div>
+        )}
+
+        {screen === "provider-wizard" && providerStep === 1 && (
+          <p className="mt-5 text-center text-sm text-muted-foreground">
+            {t("Property owner?")}{" "}
+            <button
+              type="button"
+              onClick={() => {
+                clearError()
+                setScreen("owner-form")
+              }}
+              className="font-semibold text-primary hover:underline"
+            >
+              {t("Have an invite code?")}
+            </button>
+          </p>
         )}
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
