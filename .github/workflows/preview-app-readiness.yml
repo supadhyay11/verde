@@ -14,6 +14,8 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run build
+      # Sample-data screens (no sign-in) for checking every screen in Spanish.
+      - run: npx vite build dev-harness --config vite.harness.config.ts --base /harness/ --outDir $GITHUB_WORKSPACE/dist/harness --emptyOutDir
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: "${{ secrets.GITHUB_TOKEN }}"

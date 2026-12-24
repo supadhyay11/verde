@@ -12,9 +12,15 @@ function offset(days: number) {
 const now = new Date().toISOString()
 const B = "biz1"
 
+// ?role=admin (default), crew or owner (a customer) picks who is signed in.
+const ROLE = new URLSearchParams(location.search).get("role") ?? "admin"
 export const user = {
-  id: "u1", businessId: B, role: "provider", businessRole: "admin",
-  name: "Carlos Reyes", email: "carlos@example.com", language: (new URLSearchParams(location.search).get("lang") === "es" ? "es" : "en") as "en" | "es",
+  id: ROLE === "crew" ? "u2" : ROLE === "owner" ? "o1" : "u1", businessId: B,
+  role: ROLE === "owner" ? "owner" : "provider",
+  businessRole: ROLE === "crew" ? "technician" : ROLE === "owner" ? undefined : "admin",
+  ...(ROLE === "owner" ? { propertyId: "p1" } : {}),
+  name: ROLE === "crew" ? "Miguel Soto" : ROLE === "owner" ? "Michael Chen" : "Carlos Reyes",
+  email: ROLE === "crew" ? "m@example.com" : ROLE === "owner" ? "p1@example.com" : "carlos@example.com", language: (new URLSearchParams(location.search).get("lang") === "es" ? "es" : "en") as "en" | "es",
 }
 const tech2 = { id: "u2", businessId: B, role: "provider", businessRole: "technician", name: "Miguel Soto", email: "m@example.com" }
 

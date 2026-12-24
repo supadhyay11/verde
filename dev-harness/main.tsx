@@ -23,6 +23,9 @@ import { CustomerBillingPage } from "@/pages/CustomerBillingPage"
 import { PlanPage } from "@/pages/PlanPage"
 import { BillingPage } from "@/pages/BillingPage"
 import { InvoiceDetailPage } from "@/pages/InvoiceDetailPage"
+import { LegalPage } from "@/pages/LegalPage"
+import { ReferralsPage } from "@/pages/ReferralsPage"
+import { SupportPage } from "@/pages/SupportPage"
 
 const q = new URLSearchParams(location.search)
 const start = q.get("route") ?? "/jobs"
@@ -37,6 +40,9 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/report/:jobId" element={<JobReportPage />} />
           <Route path="/invoice/:invoiceId" element={<InvoicePage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+          <Route path="/terms" element={<LegalPage kind="terms" />} />
+          <Route path="/support-info" element={<LegalPage kind="support" />} />
           <Route element={<AppShell />}>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/chat" element={<ChatListPage />} />
@@ -50,6 +56,8 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/jobs/:id" element={<JobDetailPage />} />
             <Route path="/jobs" element={<JobsListPage />} />
             <Route path="/plan" element={<PlanPage />} />
+            <Route path="/referrals" element={<ReferralsPage />} />
+            <Route path="/support" element={<SupportPage />} />
             <Route path="/billing" element={<BillingPage />} />
             <Route path="/billing/customers/:id" element={<CustomerBillingPage />} />
             <Route path="/billing/invoices/:id" element={<InvoiceDetailPage />} />
